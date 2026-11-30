@@ -2292,25 +2292,25 @@ async function loadCatalog() {
     if (!response.ok || !Array.isArray(data.catalog?.categories) || !Array.isArray(data.catalog?.apps)) return
     const existingById = new Map(appCategories.map((category) => [category[0], category]))
     const configuredIds = new Set(data.catalog.categories.map((category) => category.id))
-    appCategories = data.catalog.categories
-      .filter((category) => existingById.has(category.id))
-      .map((category) => {
-        const fallback = existingById.get(category.id)
-        return [
-          category.id,
-          category.iconUrl || category.icon || fallback[1],
-          category.label || fallback[2],
-          category.description ?? fallback[3],
-        ]
-      })
-    existingById.forEach((category, id) => {
-      if (!configuredIds.has(id)) appCategories.push(category)
+    // 以后台发布的分类为准，不再把本地缺省分类强制补回
+    appCategories = data.catalog.categories.map((category) => {
+      const fallback = existingById.get(category.id)
+      return [
+        category.id,
+        category.iconUrl || category.icon || fallback?.[1] || 'folder',
+        category.label || fallback?.[2] || category.id,
+        category.description ?? fallback?.[3] ?? '',
+      ]
     })
+    const fallbackCategory = appCategories[0]?.[0] || ''
     const catalogApps = new Map(data.catalog.apps.map((app) => [app.id, app]))
     apps.forEach((app) => {
       const meta = catalogApps.get(app.id)
-      if (!meta) return
-      if (configuredIds.has(meta.category)) app.category = meta.category
+      if (!meta) {
+        if (!configuredIds.has(app.category)) app.category = fallbackCategory
+        return
+      }
+      app.category = configuredIds.has(meta.category) ? meta.category : fallbackCategory
       if (meta.name) app.name = meta.name
       if (meta.description) {
         app.project = meta.description
@@ -2329,7 +2329,7 @@ async function loadCatalog() {
         apps.push({
           id: meta.id,
           name: meta.name,
-          category: configuredIds.has(meta.category) ? meta.category : (appCategories[0]?.[0] || ''),
+          category: configuredIds.has(meta.category) ? meta.category : fallbackCategory,
           project: meta.description || '',
           desc: meta.description || '',
           time: '',
