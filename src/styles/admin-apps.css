@@ -5229,6 +5229,15 @@ body.admin-aspace-apps-fullscreen { overflow: hidden; }
   font-weight: 700;
   cursor: pointer;
 }
+.admin-aso-plaza-drawer__panel > footer .admin-aso-plaza-drawer__danger {
+  margin-right: auto;
+  border: 1px solid #f3c4c4;
+  background: #fff;
+  color: #d92d20;
+}
+.admin-aso-plaza-drawer__panel > footer .admin-aso-plaza-drawer__danger:hover {
+  background: #fff3f2;
+}
 
 .admin-aso-plaza-cat-fields,
 .admin-aso-plaza-app-fields {

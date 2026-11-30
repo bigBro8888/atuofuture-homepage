@@ -71,6 +71,7 @@ function renderCategoryDrawer() {
         </header>
         <div class="admin-aso-plaza-drawer__body" data-aso-plaza-cat-body></div>
         <footer>
+          <button type="button" class="admin-aso-plaza-drawer__danger" data-aso-plaza-delete-cat>删除分类</button>
           <button type="button" data-aso-plaza-cat-close>完成</button>
         </footer>
       </aside>
@@ -420,6 +421,53 @@ function deleteCustomApp(appId) {
   ctx.toast?.('已删除，点击保存后同步到前台')
 }
 
+function categoryAppCount(categoryId) {
+  return [...document.querySelectorAll('[data-aso-plaza-app-sync] [data-aspace-app], [data-aso-plaza-app-body] [data-aspace-app]')]
+    .filter((row) => row.querySelector('[name="app-category"]')?.value === categoryId).length
+}
+
+function deleteCategory(categoryId) {
+  if (!categoryId) return
+  const fields = document.querySelector(`[data-aspace-category="${CSS.escape(categoryId)}"]`)
+  const name = fields?.querySelector('[name="category-label"]')?.value.trim() || categoryId
+  const count = categoryAppCount(categoryId)
+  if (count > 0) {
+    ctx.toast?.(`「${name}」下还有 ${count} 个应用，请先改归属或删除应用后再删分类`, true)
+    return
+  }
+  const total = document.querySelectorAll('[data-aso-plaza-cat-sync] [data-aspace-category], [data-aso-plaza-cat-body] [data-aspace-category]').length
+  if (total <= 1) {
+    ctx.toast?.('至少保留一个业务分类', true)
+    return
+  }
+  if (!window.confirm(`确定删除分类「${name}」吗？保存后前台侧栏将同步移除。`)) return
+
+  fields?.remove()
+  document.querySelector(`[data-aso-plaza-edit-cat="${CSS.escape(categoryId)}"]`)?.remove()
+  if (ctx.state?.aspaceCatalog) {
+    ctx.state.aspaceCatalog.categories = (ctx.state.aspaceCatalog.categories || []).filter((item) => item.id !== categoryId)
+  }
+
+  // 刷新仍打开的应用抽屉里的分类下拉
+  document.querySelectorAll('[name="app-category"]').forEach((select) => {
+    const current = select.value
+    const options = currentCategoryOptions()
+    select.innerHTML = categoryOptions(options, current === categoryId ? options[0]?.id : current)
+  })
+
+  const drawer = document.querySelector('[data-aso-plaza-cat-drawer]')
+  if (drawer) {
+    const body = drawer.querySelector('[data-aso-plaza-cat-body]')
+    if (body) body.innerHTML = ''
+    drawer.hidden = true
+  }
+
+  const nav = document.querySelector('[data-aso-plaza-categories]')
+  if (nav) renumberCategoryButtons(nav)
+  refreshCategoryCounts()
+  ctx.toast?.('分类已删除，点击保存后同步到前台')
+}
+
 function openCatDrawer(categoryId) {
   closeAppDrawer()
   const drawer = document.querySelector('[data-aso-plaza-cat-drawer]')
@@ -607,6 +655,12 @@ export function bindAspaceAppsVisualAdmin(helpers = {}) {
     if (deleteBtn) {
       event.preventDefault()
       deleteCustomApp(deleteBtn.dataset.asoPlazaDeleteApp)
+      return
+    }
+    if (event.target.closest('[data-aso-plaza-delete-cat]')) {
+      event.preventDefault()
+      const categoryId = document.querySelector('[data-aso-plaza-cat-body] [data-aspace-category]')?.dataset.aspaceCategory
+      deleteCategory(categoryId)
       return
     }
     const catBtn = event.target.closest('[data-aso-plaza-edit-cat]')
