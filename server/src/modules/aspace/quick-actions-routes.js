@@ -97,12 +97,20 @@ function currentQuickActions() {
 
 function normalizeCatalog(value = {}) {
   const defaultCategories = new Map(defaultAspaceCatalog.categories.map((item) => [item.id, item]))
-  const categorySource = Array.isArray(value.categories) ? value.categories : []
+  // 未传 categories 时用默认种子；传了则以提交列表为准（允许删除空闲默认分类，不再强制补回）
+  const categorySource = Array.isArray(value.categories)
+    ? value.categories
+    : defaultAspaceCatalog.categories
   const sourceById = new Map(categorySource.map((item) => [String(item?.id || ''), item]))
-  const orderedIds = categorySource.map((item) => String(item?.id || '')).filter((id) => defaultCategories.has(id))
-  defaultAspaceCatalog.categories.forEach((item) => {
-    if (!orderedIds.includes(item.id)) orderedIds.push(item.id)
-  })
+  const seenIds = new Set()
+  const orderedIds = categorySource
+    .map((item) => String(item?.id || ''))
+    .filter((id) => {
+      if (!defaultCategories.has(id) || seenIds.has(id)) return false
+      seenIds.add(id)
+      return true
+    })
+  if (!orderedIds.length) throw new Error('至少保留一个业务分类')
   const categories = orderedIds.map((id) => {
     const fallback = defaultCategories.get(id)
     const item = sourceById.get(id) || {}
@@ -123,6 +131,12 @@ function normalizeCatalog(value = {}) {
     }
   })
   const categoryIds = new Set(categories.map((item) => item.id))
+  const fallbackCategoryId = categories[0].id
+  const resolveCategory = (preferred, fallbackCategory) => {
+    if (categoryIds.has(preferred)) return preferred
+    if (categoryIds.has(fallbackCategory)) return fallbackCategory
+    return fallbackCategoryId
+  }
   const appItems = Array.isArray(value.apps) ? value.apps : []
   const appSource = new Map(appItems.map((item) => [String(item?.id || ''), item]))
   const normalizeApp = (item, fallback) => {
@@ -141,7 +155,7 @@ function normalizeCatalog(value = {}) {
     return {
       id: fallback.id,
       name,
-      category: categoryIds.has(category) ? category : fallback.category,
+      category: resolveCategory(category, fallback.category),
       image,
       description,
       url,

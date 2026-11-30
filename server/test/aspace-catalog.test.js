@@ -106,4 +106,19 @@ test('admin can publish Aspace categories and app assignments', async (context) 
   assert.equal((await putCatalog({ ...withCustom, apps: builtInRemoved })).status, 200)
   const builtInKept = (await (await fetch(`${baseUrl}/api/public/aspace/catalog`)).json()).catalog
   assert.ok(builtInKept.apps.some((item) => item.id === 'screen'))
+
+  const withoutCarbon = {
+    ...builtInKept,
+    categories: builtInKept.categories.filter((item) => item.id !== 'carbon'),
+    apps: builtInKept.apps.map((app) => (
+      app.category === 'carbon' ? { ...app, category: 'energy' } : app
+    )),
+  }
+  assert.equal((await putCatalog(withoutCarbon)).status, 200)
+  const afterCategoryDelete = (await (await fetch(`${baseUrl}/api/public/aspace/catalog`)).json()).catalog
+  assert.equal(afterCategoryDelete.categories.length, 8)
+  assert.equal(afterCategoryDelete.categories.some((item) => item.id === 'carbon'), false)
+  assert.ok(afterCategoryDelete.apps.every((app) => app.category !== 'carbon'))
+
+  assert.equal((await putCatalog({ ...afterCategoryDelete, categories: [] })).status, 400)
 })
