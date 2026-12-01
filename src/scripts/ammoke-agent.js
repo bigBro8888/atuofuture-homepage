@@ -68,8 +68,19 @@ function createState() {
     step: 'intent',
     draft: {},
     awaitingText: '',
+    selectedPeople: [],
+    peopleQuery: '',
+    peopleResults: [],
+    peopleStatus: '',
     messages: [],
   }
+}
+
+async function fetchColleagues(query = '') {
+  const url = `/api/public/aspace/colleagues?q=${encodeURIComponent(query)}`
+  const response = await fetch(url, { cache: 'no-store' })
+  if (!response.ok) throw new Error('通讯录暂时不可用')
+  return response.json()
 }
 
 export function initAmmokeAgent() {
@@ -157,6 +168,56 @@ export function initAmmokeAgent() {
             }
           </div>
         </form>`)
+    }
+    if (extras.people) {
+      const selected = state.selectedPeople || []
+      const results = state.peopleResults || []
+      parts.push(`
+        <div class="ammoke-agent__people" data-ammoke-people>
+          <p class="ammoke-agent__people-meta">${esc(state.peopleStatus || '输入姓名，从钉钉组织通讯录选择参会人。')}</p>
+          <div class="ammoke-agent__people-selected" data-ammoke-people-selected>
+            ${
+              selected.length
+                ? selected
+                    .map(
+                      (person) => `
+              <span class="ammoke-agent__people-tag">
+                ${esc(person.name)}
+                <button type="button" data-ammoke-people-remove="${esc(person.id)}" aria-label="移除 ${esc(person.name)}">×</button>
+              </span>`
+                    )
+                    .join('')
+                : '<span class="ammoke-agent__people-meta">尚未选择</span>'
+            }
+          </div>
+          <label class="ammoke-agent__people-search">
+            搜索同事
+            <input type="search" value="${esc(state.peopleQuery || '')}" placeholder="例如：徐" data-ammoke-people-query autocomplete="off" />
+          </label>
+          <div class="ammoke-agent__people-list" data-ammoke-people-list>
+            ${
+              results.length
+                ? results
+                    .map((person) => {
+                      const on = selected.some((item) => item.id === person.id)
+                      return `
+              <button type="button" class="ammoke-agent__people-item${on ? ' is-selected' : ''}" data-ammoke-people-pick="${esc(person.id)}" data-name="${esc(person.name)}" data-department="${esc(person.department || '')}">
+                <span>
+                  <strong>${esc(person.name)}</strong>
+                  <small>${esc(person.department || '钉钉组织')}</small>
+                </span>
+                <span>${on ? '已选' : '添加'}</span>
+              </button>`
+                    })
+                    .join('')
+                : `<p class="ammoke-agent__people-empty">${esc(state.peopleEmpty || '输入关键字搜索组织成员')}</p>`
+            }
+          </div>
+          <div class="ammoke-agent__form-actions">
+            <button type="button" class="ammoke-agent__primary" data-ammoke-action="confirm:attendees">下一步</button>
+            <button type="button" class="ammoke-agent__ghost" data-ammoke-action="skip:attendees">跳过</button>
+          </div>
+        </div>`)
     }
     if (extras.card) {
       const card = extras.card
@@ -248,19 +309,73 @@ export function initAmmokeAgent() {
   function askMeetingAttendees() {
     state.step = 'meeting-attendees'
     state.awaitingText = 'attendees'
-    setComposerEnabled(true, '可选：填写参会人，多人用顿号分隔')
-    hint.textContent = '参会人可跳过。'
-    pushMessage('assistant', '需要加参会人吗？（可选）', {
-      form: {
-        name: 'attendees',
-        label: '参会人',
-        placeholder: '例如：张三、李四',
-        optional: true,
-        skipAction: 'skip:attendees',
-        submit: '下一步',
-      },
-      chips: [{ value: 'skip:attendees', label: '跳过' }],
-    })
+    state.selectedPeople = []
+    state.peopleQuery = ''
+    state.peopleResults = []
+    state.peopleStatus = '正在加载钉钉组织通讯录…'
+    state.peopleEmpty = '正在加载…'
+    setComposerEnabled(true, '也可直接输入姓名，多人用顿号分隔')
+    hint.textContent = '从钉钉组织选人，或直接输入姓名；可跳过。'
+    pushMessage('assistant', '需要加参会人吗？（可选）', { people: true })
+    void loadPeople('')
+  }
+
+  async function loadPeople(query) {
+    if (state.step !== 'meeting-attendees') return
+    state.peopleQuery = query
+    try {
+      const data = await fetchColleagues(query)
+      if (state.step !== 'meeting-attendees') return
+      state.peopleResults = Array.isArray(data.people) ? data.people : []
+      if (!state.peopleResults.length && !data.syncedAt) {
+        state.peopleStatus = '尚未同步钉钉组织。请先在后台「账号权限」执行「同步组织架构」，或直接输入姓名。'
+        state.peopleEmpty = '暂无组织成员，可手动输入姓名后发送'
+      } else if (!state.peopleResults.length) {
+        state.peopleStatus = '未找到匹配同事，可换个关键字，或直接输入姓名发送。'
+        state.peopleEmpty = '没有匹配结果'
+      } else {
+        state.peopleStatus = '来自钉钉组织同步通讯录，可多选。'
+        state.peopleEmpty = ''
+      }
+      refreshPeoplePanel()
+    } catch {
+      if (state.step !== 'meeting-attendees') return
+      state.peopleResults = []
+      state.peopleStatus = '通讯录加载失败，可直接在底部输入姓名继续。'
+      state.peopleEmpty = '加载失败'
+      refreshPeoplePanel()
+    }
+  }
+
+  function refreshPeoplePanel() {
+    const last = state.messages[state.messages.length - 1]
+    if (!last?.extras?.people) return
+    render()
+    const queryInput = stream.querySelector('[data-ammoke-people-query]')
+    if (queryInput && document.activeElement !== queryInput) {
+      queryInput.focus()
+      const len = queryInput.value.length
+      queryInput.setSelectionRange(len, len)
+    }
+  }
+
+  function togglePerson(person) {
+    if (!person?.id || !person?.name) return
+    const exists = state.selectedPeople.some((item) => item.id === person.id)
+    state.selectedPeople = exists
+      ? state.selectedPeople.filter((item) => item.id !== person.id)
+      : [...state.selectedPeople, { id: person.id, name: person.name, department: person.department || '' }]
+    refreshPeoplePanel()
+  }
+
+  function commitAttendees(names) {
+    const list = String(names || '')
+      .split(/[,，、]/)
+      .map((item) => item.trim())
+      .filter(Boolean)
+    state.draft.attendees = list.join('、')
+    state.awaitingText = ''
+    confirmMeeting()
   }
 
   function confirmMeeting() {
@@ -502,8 +617,7 @@ export function initAmmokeAgent() {
       return
     }
     if (state.awaitingText === 'attendees') {
-      state.draft.attendees = text
-      confirmMeeting()
+      commitAttendees(text)
       return
     }
     if (state.awaitingText === 'visitorName') {
@@ -551,7 +665,19 @@ export function initAmmokeAgent() {
     if (action === 'skip:attendees') {
       pushMessage('user', '跳过参会人')
       state.draft.attendees = ''
+      state.awaitingText = ''
       confirmMeeting()
+      return
+    }
+    if (action === 'confirm:attendees') {
+      const names = state.selectedPeople.map((item) => item.name).join('、')
+      if (!names) {
+        state.peopleStatus = '还没选参会人。可搜索添加，底部输入姓名发送，或点跳过。'
+        refreshPeoplePanel()
+        return
+      }
+      pushMessage('user', names)
+      commitAttendees(names)
       return
     }
     if (action === 'confirm:meeting') {
@@ -593,16 +719,45 @@ export function initAmmokeAgent() {
     }
   }
 
+  let peopleSearchTimer = 0
+
   root.addEventListener('click', (event) => {
     const reset = event.target.closest('[data-ammoke-reset]')
     if (reset) {
       startWelcome()
       return
     }
+    const removeBtn = event.target.closest('[data-ammoke-people-remove]')
+    if (removeBtn) {
+      const id = removeBtn.dataset.ammokePeopleRemove
+      state.selectedPeople = state.selectedPeople.filter((item) => item.id !== id)
+      refreshPeoplePanel()
+      return
+    }
+    const pickBtn = event.target.closest('[data-ammoke-people-pick]')
+    if (pickBtn) {
+      togglePerson({
+        id: pickBtn.dataset.ammokePeoplePick,
+        name: pickBtn.dataset.name,
+        department: pickBtn.dataset.department,
+      })
+      return
+    }
     const actionBtn = event.target.closest('[data-ammoke-action]')
     if (actionBtn) {
       handleAction(actionBtn.dataset.ammokeAction)
     }
+  })
+
+  root.addEventListener('input', (event) => {
+    const queryInput = event.target.closest('[data-ammoke-people-query]')
+    if (!queryInput) return
+    const value = queryInput.value
+    state.peopleQuery = value
+    window.clearTimeout(peopleSearchTimer)
+    peopleSearchTimer = window.setTimeout(() => {
+      void loadPeople(value.trim())
+    }, 220)
   })
 
   root.addEventListener('submit', (event) => {

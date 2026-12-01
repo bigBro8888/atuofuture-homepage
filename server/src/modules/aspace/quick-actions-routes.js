@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { config } from '../../config.js'
 import { addAudit, db, defaultAspaceCatalog, defaultAspaceHelp, defaultAspaceHome, defaultAspaceQuickActions, save } from '../../lib/store.js'
 import { requireAuth } from '../admin/auth.js'
+import { isDingtalkUser } from '../admin/dingtalk-directory.js'
 
 export const publicAspaceRouter = Router()
 export const adminAspaceRouter = Router()
@@ -495,6 +496,28 @@ function currentHelp() {
 
 publicAspaceRouter.get('/quick-actions', (_request, response) => {
   response.json({ actions: currentQuickActions() })
+})
+
+/** 安墨客智能体选人：读取后台已同步的钉钉组织成员（仅姓名/部门） */
+publicAspaceRouter.get('/colleagues', (request, response) => {
+  response.setHeader('Cache-Control', 'no-store')
+  const q = String(request.query.q || '').trim().toLowerCase()
+  const people = (db().adminUsers || [])
+    .filter((user) => user?.enabled && isDingtalkUser(user) && user.disabledReason !== 'left')
+    .map((user) => ({
+      id: String(user.dingtalkUserId || user.dingtalkUnionId || user.id || ''),
+      name: String(user.name || '').trim(),
+      department: Array.isArray(user.departments) ? (user.departments[0] || '') : '',
+    }))
+    .filter((item) => item.id && item.name)
+    .filter((item) => {
+      if (!q) return true
+      return item.name.toLowerCase().includes(q) || String(item.department).toLowerCase().includes(q)
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
+    .slice(0, 40)
+  const syncedAt = db().dingtalkSync?.syncedAt || null
+  response.json({ people, syncedAt, source: syncedAt ? 'dingtalk_sync' : 'empty' })
 })
 
 publicAspaceRouter.get('/catalog', (_request, response) => {

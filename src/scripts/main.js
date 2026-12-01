@@ -854,7 +854,9 @@ function bootstrap() {
     void initAiTokenStore()
   }
 
-  initSiteFooter()
+  if (page !== 'ammoke-agent') {
+    initSiteFooter()
+  }
   armPageReady()
   void loadAndApplySiteSettings()
   initMobileDrawer()
