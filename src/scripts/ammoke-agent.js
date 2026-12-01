@@ -320,9 +320,9 @@ export function initAmmokeAgent() {
     void loadPeople('')
   }
 
-  async function loadPeople(query) {
+  async function loadPeople(query, { syncQuery = true } = {}) {
     if (state.step !== 'meeting-attendees') return
-    state.peopleQuery = query
+    if (syncQuery) state.peopleQuery = query
     try {
       const data = await fetchColleagues(query)
       if (state.step !== 'meeting-attendees') return
@@ -337,26 +337,61 @@ export function initAmmokeAgent() {
         state.peopleStatus = '来自钉钉组织同步通讯录，可多选。'
         state.peopleEmpty = ''
       }
-      refreshPeoplePanel()
+      patchPeoplePanel()
     } catch {
       if (state.step !== 'meeting-attendees') return
       state.peopleResults = []
       state.peopleStatus = '通讯录加载失败，可直接在底部输入姓名继续。'
       state.peopleEmpty = '加载失败'
-      refreshPeoplePanel()
+      patchPeoplePanel()
     }
   }
 
-  function refreshPeoplePanel() {
-    const last = state.messages[state.messages.length - 1]
-    if (!last?.extras?.people) return
-    render()
-    const queryInput = stream.querySelector('[data-ammoke-people-query]')
-    if (queryInput && document.activeElement !== queryInput) {
-      queryInput.focus()
-      const len = queryInput.value.length
-      queryInput.setSelectionRange(len, len)
+  function renderPeopleSelectedHtml() {
+    const selected = state.selectedPeople || []
+    if (!selected.length) return '<span class="ammoke-agent__people-meta">尚未选择</span>'
+    return selected
+      .map(
+        (person) => `
+              <span class="ammoke-agent__people-tag">
+                ${esc(person.name)}
+                <button type="button" data-ammoke-people-remove="${esc(person.id)}" aria-label="移除 ${esc(person.name)}">×</button>
+              </span>`
+      )
+      .join('')
+  }
+
+  function renderPeopleListHtml() {
+    const selected = state.selectedPeople || []
+    const results = state.peopleResults || []
+    if (!results.length) {
+      return `<p class="ammoke-agent__people-empty">${esc(state.peopleEmpty || '输入关键字搜索组织成员')}</p>`
     }
+    return results
+      .map((person) => {
+        const on = selected.some((item) => item.id === person.id)
+        return `
+              <button type="button" class="ammoke-agent__people-item${on ? ' is-selected' : ''}" data-ammoke-people-pick="${esc(person.id)}" data-name="${esc(person.name)}" data-department="${esc(person.department || '')}">
+                <span>
+                  <strong>${esc(person.name)}</strong>
+                  <small>${esc(person.department || '钉钉组织')}</small>
+                </span>
+                <span>${on ? '已选' : '添加'}</span>
+              </button>`
+      })
+      .join('')
+  }
+
+  /** 只更新选人结果区，绝不重绘搜索框，避免打断中文输入法 */
+  function patchPeoplePanel() {
+    const panel = stream.querySelector('[data-ammoke-people]')
+    if (!panel) return
+    const meta = panel.querySelector('.ammoke-agent__people-meta')
+    const selectedHost = panel.querySelector('[data-ammoke-people-selected]')
+    const list = panel.querySelector('[data-ammoke-people-list]')
+    if (meta) meta.textContent = state.peopleStatus || '输入姓名，从钉钉组织通讯录选择参会人。'
+    if (selectedHost) selectedHost.innerHTML = renderPeopleSelectedHtml()
+    if (list) list.innerHTML = renderPeopleListHtml()
   }
 
   function togglePerson(person) {
@@ -365,7 +400,7 @@ export function initAmmokeAgent() {
     state.selectedPeople = exists
       ? state.selectedPeople.filter((item) => item.id !== person.id)
       : [...state.selectedPeople, { id: person.id, name: person.name, department: person.department || '' }]
-    refreshPeoplePanel()
+    patchPeoplePanel()
   }
 
   function commitAttendees(names) {
@@ -673,7 +708,7 @@ export function initAmmokeAgent() {
       const names = state.selectedPeople.map((item) => item.name).join('、')
       if (!names) {
         state.peopleStatus = '还没选参会人。可搜索添加，底部输入姓名发送，或点跳过。'
-        refreshPeoplePanel()
+        patchPeoplePanel()
         return
       }
       pushMessage('user', names)
@@ -720,6 +755,15 @@ export function initAmmokeAgent() {
   }
 
   let peopleSearchTimer = 0
+  let peopleComposing = false
+
+  function schedulePeopleSearch(value) {
+    state.peopleQuery = value
+    window.clearTimeout(peopleSearchTimer)
+    peopleSearchTimer = window.setTimeout(() => {
+      void loadPeople(value.trim(), { syncQuery: false })
+    }, 220)
+  }
 
   root.addEventListener('click', (event) => {
     const reset = event.target.closest('[data-ammoke-reset]')
@@ -731,7 +775,7 @@ export function initAmmokeAgent() {
     if (removeBtn) {
       const id = removeBtn.dataset.ammokePeopleRemove
       state.selectedPeople = state.selectedPeople.filter((item) => item.id !== id)
-      refreshPeoplePanel()
+      patchPeoplePanel()
       return
     }
     const pickBtn = event.target.closest('[data-ammoke-people-pick]')
@@ -749,15 +793,25 @@ export function initAmmokeAgent() {
     }
   })
 
+  root.addEventListener('compositionstart', (event) => {
+    if (!event.target.closest('[data-ammoke-people-query]')) return
+    peopleComposing = true
+    window.clearTimeout(peopleSearchTimer)
+  })
+
+  root.addEventListener('compositionend', (event) => {
+    const queryInput = event.target.closest('[data-ammoke-people-query]')
+    if (!queryInput) return
+    peopleComposing = false
+    schedulePeopleSearch(queryInput.value)
+  })
+
   root.addEventListener('input', (event) => {
     const queryInput = event.target.closest('[data-ammoke-people-query]')
     if (!queryInput) return
-    const value = queryInput.value
-    state.peopleQuery = value
-    window.clearTimeout(peopleSearchTimer)
-    peopleSearchTimer = window.setTimeout(() => {
-      void loadPeople(value.trim())
-    }, 220)
+    // 中文输入法组字过程中不搜索、不重绘，否则会把汉字打回拼音
+    if (peopleComposing || event.isComposing) return
+    schedulePeopleSearch(queryInput.value)
   })
 
   root.addEventListener('submit', (event) => {
