@@ -14,12 +14,46 @@ const ROOM_STATUS = {
   d088: { status: 'free', current: '空闲', next: '今天 14:00–15:00 面试' },
 }
 
-const TIME_SLOTS = [
-  { id: 'today-pm', label: '今天下午 15:00–16:00' },
-  { id: 'today-eve', label: '今天傍晚 17:00–18:00' },
-  { id: 'tmr-am', label: '明天上午 10:00–11:00' },
-  { id: 'tmr-pm', label: '明天下午 14:00–15:00' },
+/** 候选时段模板（按本地时区；已过去的会在 buildAvailableTimeSlots 里过滤） */
+const TIME_SLOT_TEMPLATES = [
+  { hour: 9, minute: 0, endHour: 10, endMinute: 0, part: '上午 09:00–10:00' },
+  { hour: 10, minute: 0, endHour: 11, endMinute: 0, part: '上午 10:00–11:00' },
+  { hour: 11, minute: 0, endHour: 12, endMinute: 0, part: '上午 11:00–12:00' },
+  { hour: 14, minute: 0, endHour: 15, endMinute: 0, part: '下午 14:00–15:00' },
+  { hour: 15, minute: 0, endHour: 16, endMinute: 0, part: '下午 15:00–16:00' },
+  { hour: 16, minute: 0, endHour: 17, endMinute: 0, part: '下午 16:00–17:00' },
+  { hour: 17, minute: 0, endHour: 18, endMinute: 0, part: '傍晚 17:00–18:00' },
 ]
+
+const DAY_LABELS = ['今天', '明天', '后天']
+const SLOT_LEAD_MS = 5 * 60 * 1000
+
+/** 最近一次生成的可选时段，供 timeLabel 回查 */
+let latestTimeSlots = []
+
+function buildAvailableTimeSlots(now = new Date(), limit = 6) {
+  const slots = []
+  for (let dayOffset = 0; dayOffset < DAY_LABELS.length; dayOffset += 1) {
+    for (const template of TIME_SLOT_TEMPLATES) {
+      const start = new Date(now)
+      start.setHours(0, 0, 0, 0)
+      start.setDate(start.getDate() + dayOffset)
+      start.setHours(template.hour, template.minute, 0, 0)
+      if (start.getTime() <= now.getTime() + SLOT_LEAD_MS) continue
+      slots.push({
+        id: `d${dayOffset}-h${String(template.hour).padStart(2, '0')}${String(template.minute).padStart(2, '0')}`,
+        label: `${DAY_LABELS[dayOffset]}${template.part}`,
+        startAt: start.getTime(),
+      })
+      if (slots.length >= limit) {
+        latestTimeSlots = slots
+        return slots
+      }
+    }
+  }
+  latestTimeSlots = slots
+  return slots
+}
 
 const VISIT_REASONS = [
   { id: 'meeting', label: '参加会议' },
@@ -47,7 +81,7 @@ function roomLabel(id) {
 }
 
 function timeLabel(id) {
-  return TIME_SLOTS.find((item) => item.id === id)?.label || id
+  return latestTimeSlots.find((item) => item.id === id)?.label || id
 }
 
 function reasonLabel(id) {
@@ -282,10 +316,18 @@ export function initAmmokeAgent() {
   function askMeetingTime() {
     state.step = 'meeting-time'
     state.awaitingText = ''
+    const slots = buildAvailableTimeSlots()
     setComposerEnabled(false, '请选择时间段')
-    hint.textContent = '点选一个时间段继续。'
+    if (!slots.length) {
+      hint.textContent = '近期暂无可选时段。'
+      pushMessage('assistant', '最近两天的工作时段都过了或不可用，请稍后再试，或点重新开始。', {
+        chips: [{ value: 'reset', label: '重新开始' }],
+      })
+      return
+    }
+    hint.textContent = '仅展示尚未开始的可选时段。'
     pushMessage('assistant', '想约在什么时候？', {
-      chips: TIME_SLOTS.map((slot) => ({ value: `time:${slot.id}`, label: slot.label })),
+      chips: slots.map((slot) => ({ value: `time:${slot.id}`, label: slot.label })),
     })
   }
 
@@ -418,12 +460,12 @@ export function initAmmokeAgent() {
     state.awaitingText = ''
     setComposerEnabled(false, '请确认会议信息')
     hint.textContent = '确认后将生成 mock 会议号。'
-    const { topic, time, room, attendees } = state.draft
+    const { topic, time, timeLabel: savedTimeLabel, room, attendees } = state.draft
     pushMessage('assistant', '请确认会议信息：', {
       card: {
         title: topic || '未命名会议',
         lines: [
-          `时间：${timeLabel(time)}`,
+          `时间：${savedTimeLabel || timeLabel(time)}`,
           `会议室：${roomLabel(room)}`,
           `参会人：${attendees || '未填写'}`,
         ],
@@ -447,7 +489,7 @@ export function initAmmokeAgent() {
         body: `会议号 ${code}`,
         lines: [
           `主题：${state.draft.topic}`,
-          `时间：${timeLabel(state.draft.time)}`,
+          `时间：${state.draft.timeLabel || timeLabel(state.draft.time)}`,
           `地点：${roomLabel(state.draft.room)}`,
           '真实下单接口稍后接入，当前为 mock。',
         ],
@@ -494,10 +536,18 @@ export function initAmmokeAgent() {
   function askVisitorTime() {
     state.step = 'visitor-time'
     state.awaitingText = ''
+    const slots = buildAvailableTimeSlots()
     setComposerEnabled(false, '请选择到访时间')
-    hint.textContent = '选择到访时段。'
+    if (!slots.length) {
+      hint.textContent = '近期暂无可选时段。'
+      pushMessage('assistant', '最近两天暂无可选到访时段，请稍后再试。', {
+        chips: [{ value: 'reset', label: '重新开始' }],
+      })
+      return
+    }
+    hint.textContent = '仅展示尚未开始的可选时段。'
     pushMessage('assistant', '预计什么时候到访？', {
-      chips: TIME_SLOTS.map((slot) => ({ value: `visitTime:${slot.id}`, label: slot.label })),
+      chips: slots.map((slot) => ({ value: `visitTime:${slot.id}`, label: slot.label })),
     })
   }
 
@@ -516,13 +566,13 @@ export function initAmmokeAgent() {
     state.awaitingText = ''
     setComposerEnabled(false, '请确认邀约信息')
     hint.textContent = '确认后生成 mock 邀约码。'
-    const { visitorName, visitorPhone, visitTime, reason } = state.draft
+    const { visitorName, visitorPhone, visitTime, visitTimeLabel, reason } = state.draft
     pushMessage('assistant', '请确认访客邀约：', {
       card: {
         title: visitorName,
         lines: [
           `手机：${visitorPhone}`,
-          `到访：${timeLabel(visitTime)}`,
+          `到访：${visitTimeLabel || timeLabel(visitTime)}`,
           `事由：${reasonLabel(reason)}`,
         ],
         actions: [
@@ -685,8 +735,10 @@ export function initAmmokeAgent() {
     }
     if (action.startsWith('time:')) {
       const id = action.slice(5)
-      pushMessage('user', timeLabel(id))
+      const label = timeLabel(id)
+      pushMessage('user', label)
       state.draft.time = id
+      state.draft.timeLabel = label
       askMeetingRoom(state.draft.room || '')
       return
     }
@@ -722,8 +774,10 @@ export function initAmmokeAgent() {
     }
     if (action.startsWith('visitTime:')) {
       const id = action.slice(10)
-      pushMessage('user', timeLabel(id))
+      const label = timeLabel(id)
+      pushMessage('user', label)
       state.draft.visitTime = id
+      state.draft.visitTimeLabel = label
       askVisitorReason()
       return
     }
