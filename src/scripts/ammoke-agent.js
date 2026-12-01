@@ -416,7 +416,17 @@ export function initAmmokeAgent() {
     pushMessage('assistant', '正在读取可用会议室…')
     await loadLiveRooms()
     if (state.step !== 'meeting-room') return
-    hint.textContent = roomsSource === 'meeting' ? '选择一间会议室（来自会议预约系统）。' : '选择一间会议室（演示列表，正式房间需配置会议对接）。'
+    if (roomsSource !== 'meeting') {
+      setComposerEnabled(false, '会议系统未接通')
+      hint.textContent = '正式会议室列表暂不可用。'
+      pushMessage(
+        'assistant',
+        '还读不到会议预约系统的真实会议室。\n需要管理员任选其一：① 在首页服务器配置 MEETING_BOT_EMAIL / MEETING_BOT_PASSWORD；② 修好会议机 SSH 后部署 Auth bridge。',
+        { chips: [{ value: 'reset', label: '回到首页能力' }, { value: 'intent:visitor', label: '先邀访客' }] },
+      )
+      return
+    }
+    hint.textContent = '选择一间会议室（来自会议预约系统）。'
     const chips = liveRooms.map((room) => ({
       value: `room:${room.id}`,
       label: `${room.name}${room.seats ? ` · ${room.seats}人` : ''}`,
@@ -561,9 +571,16 @@ export function initAmmokeAgent() {
     const user = await ensurePortalLogin()
     if (!user) return
     if (roomsSource !== 'meeting' || !/^\d+$/.test(String(state.draft.room || ''))) {
-      pushMessage('assistant', '会议室尚未对接正式系统（缺少会议服务账号或 Auth bridge）。请联系管理员配置后重试。', {
-        chips: [{ value: 'reset', label: '回到首页能力' }],
-      })
+      pushMessage(
+        'assistant',
+        '会议系统仍未接通（没有可用服务账号，或会议机 Auth bridge 未部署）。请管理员配置后重试；访客邀约可先用。',
+        {
+          chips: [
+            { value: 'reset', label: '回到首页能力' },
+            { value: 'intent:visitor', label: '先邀访客' },
+          ],
+        },
+      )
       return
     }
 
