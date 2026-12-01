@@ -1,0 +1,321 @@
+/* 安墨客智能体：引导式对话页 */
+
+.ammoke-agent-page {
+  --ammoke-ink: #0b1c3a;
+  --ammoke-muted: #62758f;
+  --ammoke-line: #d7e4f6;
+  --ammoke-blue: #1769ff;
+  --ammoke-blue-deep: #0052d1;
+  --ammoke-soft: #f4f8ff;
+  --ammoke-panel: #ffffff;
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 420px at 12% -8%, rgba(23, 105, 255, 0.1), transparent 60%),
+    radial-gradient(720px 380px at 92% 8%, rgba(11, 28, 58, 0.05), transparent 55%),
+    linear-gradient(180deg, #f7f9fc 0%, #eef3f9 100%);
+}
+
+.ammoke-agent {
+  width: min(920px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: calc(88px + env(safe-area-inset-top, 0px)) 0 48px;
+}
+
+.ammoke-agent__shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: min(78vh, 760px);
+  border: 1px solid var(--ammoke-line);
+  border-radius: 22px;
+  background: var(--ammoke-panel);
+  box-shadow: 0 18px 48px rgba(15, 42, 88, 0.08);
+  overflow: hidden;
+}
+
+.ammoke-agent__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  border-bottom: 1px solid #e8eef7;
+  background: linear-gradient(180deg, #fbfdff 0%, #f5f9ff 100%);
+}
+
+.ammoke-agent__brand {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ammoke-agent__brand p {
+  margin: 0;
+  color: var(--ammoke-blue);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ammoke-agent__brand h1 {
+  margin: 0;
+  color: var(--ammoke-ink);
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.ammoke-agent__reset {
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--ammoke-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ammoke-ink);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ammoke-agent__reset:hover {
+  border-color: #9fc0ef;
+  color: var(--ammoke-blue-deep);
+}
+
+.ammoke-agent__stream {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 20px 22px 8px;
+  overflow: auto;
+  background:
+    linear-gradient(180deg, rgba(244, 248, 255, 0.55), transparent 120px),
+    #fff;
+}
+
+.ammoke-agent__msg {
+  display: grid;
+  gap: 8px;
+  max-width: min(100%, 640px);
+}
+
+.ammoke-agent__msg--assistant {
+  justify-items: start;
+}
+
+.ammoke-agent__msg--user {
+  justify-items: end;
+  margin-left: auto;
+}
+
+.ammoke-agent__bubble {
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ammoke-ink);
+  white-space: pre-wrap;
+}
+
+.ammoke-agent__msg--assistant .ammoke-agent__bubble {
+  background: var(--ammoke-soft);
+  border: 1px solid #e4edf9;
+}
+
+.ammoke-agent__msg--user .ammoke-agent__bubble {
+  background: var(--ammoke-blue);
+  border: 0;
+  color: #fff;
+}
+
+.ammoke-agent__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ammoke-agent__chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #c9daf3;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ammoke-blue-deep);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ammoke-agent__chip:hover {
+  border-color: var(--ammoke-blue);
+  background: #f3f8ff;
+}
+
+.ammoke-agent__card {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 420px);
+  padding: 14px;
+  border: 1px solid var(--ammoke-line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ammoke-agent__card h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--ammoke-ink);
+}
+
+.ammoke-agent__card p,
+.ammoke-agent__card ul {
+  margin: 0;
+  color: var(--ammoke-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ammoke-agent__card ul {
+  padding-left: 1.1em;
+}
+
+.ammoke-agent__card strong {
+  color: var(--ammoke-ink);
+}
+
+.ammoke-agent__form {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 420px);
+}
+
+.ammoke-agent__form label {
+  display: grid;
+  gap: 6px;
+  color: var(--ammoke-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ammoke-agent__form input {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #cfdced;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ammoke-ink);
+  font-size: 14px;
+}
+
+.ammoke-agent__form input:focus {
+  outline: 2px solid rgba(23, 105, 255, 0.25);
+  border-color: #8fb4ef;
+}
+
+.ammoke-agent__form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ammoke-agent__primary {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ammoke-blue);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ammoke-agent__primary:hover {
+  background: var(--ammoke-blue-deep);
+}
+
+.ammoke-agent__ghost {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--ammoke-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ammoke-ink);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ammoke-agent__composer {
+  display: grid;
+  gap: 10px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid #e8eef7;
+  background: #fbfcfe;
+}
+
+.ammoke-agent__hint {
+  margin: 0;
+  color: var(--ammoke-muted);
+  font-size: 12px;
+}
+
+.ammoke-agent__composer-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.ammoke-agent__composer-row input {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #cfdced;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ammoke-ink);
+  font-size: 14px;
+}
+
+.ammoke-agent__composer-row input:disabled {
+  background: #f3f6fa;
+  color: #8a97ab;
+}
+
+.ammoke-agent__composer-row button {
+  min-width: 84px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ammoke-blue);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ammoke-agent__composer-row button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (max-width: 720px) {
+  .ammoke-agent {
+    width: min(100% - 20px, 920px);
+    padding-top: calc(76px + env(safe-area-inset-top, 0px));
+    padding-bottom: 28px;
+  }
+
+  .ammoke-agent__shell {
+    min-height: min(82vh, 720px);
+    border-radius: 16px;
+  }
+
+  .ammoke-agent__head,
+  .ammoke-agent__stream,
+  .ammoke-agent__composer {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}

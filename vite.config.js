@@ -29,6 +29,7 @@ export default defineConfig({
         hardwareProduct: resolve(__dirname, 'hardware/product/index.html'),
         hardwareProducts: resolve(__dirname, 'hardware/products/index.html'),
         agentDetail: resolve(__dirname, 'agent-detail/index.html'),
+        ammokeAgent: resolve(__dirname, 'ammoke-agent/index.html'),
         order: resolve(__dirname, 'order/index.html'),
         about: resolve(__dirname, 'about/index.html'),
         solutions: resolve(__dirname, 'solutions/index.html'),

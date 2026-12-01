@@ -6,6 +6,7 @@ import { initHardwareStore } from './hardware-store.js'
 import { initHardwareProductPage } from './hardware-product.js'
 import { initHardwareProductsPage } from './hardware-products.js'
 import { initAgentDetail } from './agent-detail.js'
+import { initAmmokeAgent } from './ammoke-agent.js'
 import { initAgentsPage } from './agents-page.js'
 import { initSolutionsPage } from './solutions-page.js'
 import { initNewsPage } from './news-page.js'
@@ -812,6 +813,9 @@ function bootstrap() {
   // 先启动页面内容，再挂页脚，缩短「仅头尾」空窗
   if (page === 'agent-detail') {
     void initAgentDetail()
+  }
+  if (page === 'ammoke-agent') {
+    initAmmokeAgent()
   }
   if (page === 'order') {
     initOrder()

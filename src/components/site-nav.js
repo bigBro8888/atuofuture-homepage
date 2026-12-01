@@ -43,10 +43,38 @@ function newTabAttrs(item, href) {
 function isActiveNav(item, activeId) {
   if (item.id === activeId) return true
   if (activeId === 'agent-detail' && item.id === 'agents') return true
+  if (activeId === 'ammoke-agent' && item.id === 'agents') return true
   if (activeId === 'hardware-product' && item.id === 'hardware') return true
   if (activeId === 'news-detail' && item.id === 'news') return true
   if (activeId?.startsWith('sol-') && item.id === 'solutions') return true
   return false
+}
+
+/** 空间智能 mega 右侧固定入口（不进 CMS 八大智能体矩阵） */
+const AMMOKE_NAV = {
+  id: 'ammoke',
+  label: '安墨客智能体',
+  desc: '引导式发起会议、邀访客、看会议室',
+  href: '/ammoke-agent/',
+}
+
+function renderAmmokeMegaFeature(stagger = 8) {
+  return `
+          <a class="site-mega-featured" href="${AMMOKE_NAV.href}" data-stagger style="--stagger:${stagger}">
+            <span class="site-mega-featured__kicker">产品入口</span>
+            <strong>${AMMOKE_NAV.label}</strong>
+            <small>${AMMOKE_NAV.desc}</small>
+          </a>`
+}
+
+function renderAmmokeMobileLink() {
+  return `
+            <a class="site-mobile-nav-link site-mobile-nav-link--child site-mobile-nav-link--ammoke" href="${AMMOKE_NAV.href}">
+              <span>
+                <strong>${AMMOKE_NAV.label}</strong>
+                <small>${AMMOKE_NAV.desc}</small>
+              </span>
+            </a>`
 }
 
 function resolveVisualItems(item) {
@@ -68,20 +96,33 @@ function resolveVisualItems(item) {
 }
 
 function renderVisualMega(item, root) {
-  const glanceClass =
-    item.id === 'agents' ? 'site-mega__glance site-mega__glance--cols-4' : 'site-mega__glance'
-  return `
-    <div class="site-mega site-mega--visual" role="region" data-mega-panel>
-      <div class="${glanceClass}">
-        ${(item.children || [])
-          .map(
-            (child, index) => `
+  const isAgents = item.id === 'agents'
+  const glanceClass = isAgents ? 'site-mega__glance site-mega__glance--cols-4' : 'site-mega__glance'
+  const rows = (item.children || [])
+    .map(
+      (child, index) => `
           <a class="site-mega-row" href="${buildHref(child, root)}" data-stagger style="--stagger:${index}">
             <strong>${child.label}</strong>
             ${child.desc ? `<small>${child.desc}</small>` : ''}
           </a>`
-          )
-          .join('')}
+    )
+    .join('')
+  if (!isAgents) {
+    return `
+    <div class="site-mega site-mega--visual" role="region" data-mega-panel>
+      <div class="${glanceClass}">
+        ${rows}
+      </div>
+    </div>
+  `
+  }
+  return `
+    <div class="site-mega site-mega--visual site-mega--agents" role="region" data-mega-panel>
+      <div class="site-mega__agents-layout">
+        <div class="${glanceClass}">
+          ${rows}
+        </div>
+        ${renderAmmokeMegaFeature((item.children || []).length)}
       </div>
     </div>
   `
@@ -218,7 +259,7 @@ function renderMobileNav(activeId, root) {
           ${
             item.mega === 'hardware'
               ? `<div data-hardware-mobile>${renderHardwareMobile(root)}</div>`
-              : resolveVisualItems(item)
+              : `${resolveVisualItems(item)
                   .map(
                     (child) => `
             <a class="site-mobile-nav-link site-mobile-nav-link--child${child.image ? ' site-mobile-nav-link--visual' : ''}" href="${buildHref(child, root)}">
@@ -233,7 +274,7 @@ function renderMobileNav(activeId, root) {
               </span>
             </a>`
                   )
-                  .join('')
+                  .join('')}${item.id === 'agents' ? renderAmmokeMobileLink() : ''}`
           }
         </div>
       </div>
