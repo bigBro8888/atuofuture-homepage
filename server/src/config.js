@@ -44,6 +44,20 @@ export const config = {
   aapSsoPassword: String(process.env.AAP_SSO_PASSWORD || ''),
   /** 可选：直接复用已登录会话 Cookie（name=value; 可多条逗号分隔），用于暂无上游 SSO 时静默进入 */
   aapSsoSessionCookie: String(process.env.AAP_SSO_SESSION_COOKIE || '').trim(),
+  /** 安墨客智能体 → 会议预约（优先转发门户 Auth；无 bridge 时用服务账号） */
+  meeting: {
+    apiBase: String(process.env.MEETING_API_BASE || 'https://meeting.atuofuture.com/api/v1').replace(/\/$/, ''),
+    email: String(process.env.MEETING_BOT_EMAIL || '').trim(),
+    password: String(process.env.MEETING_BOT_PASSWORD || ''),
+  },
+  /** 安墨客智能体 → 访客邀约（优先门户 Auth bridge；可选服务账号兜底） */
+  yaoyue: {
+    apiBase: String(process.env.YAOYUE_API_BASE || 'https://yaoyue.atuofuture.com').replace(/\/$/, ''),
+    username: String(process.env.YAOYUE_BOT_USERNAME || '').trim(),
+    password: String(process.env.YAOYUE_BOT_PASSWORD || ''),
+    defaultCampusId: Number(process.env.YAOYUE_DEFAULT_CAMPUS_ID || 0) || 0,
+  },
+
   oss: {
     region: process.env.OSS_REGION || 'oss-cn-shanghai',
     accessKeyId: process.env.OSS_ACCESS_KEY_ID,

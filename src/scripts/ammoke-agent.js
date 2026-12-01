@@ -1,18 +1,18 @@
-/** 安墨客智能体：引导式 mock（会议 / 访客 / 会议室状态） */
+/** 安墨客智能体：引导式正式对接（会议 / 访客 / 会议室状态） */
 
-const ROOMS = [
+import { loadSiteAccount, readPortalTokens, startSiteLogin } from '../lib/site-account.js'
+
+/** 会议室列表缓存（来自会议系统；失败时用演示房间） */
+let liveRooms = [
   { id: 'a301', name: 'A301 大会议室', seats: 12 },
   { id: 'b206', name: 'B206 研讨间', seats: 6 },
   { id: 'c110', name: 'C110 董事会议室', seats: 16 },
   { id: 'd088', name: 'D088 开放洽谈区', seats: 4 },
 ]
 
-const ROOM_STATUS = {
-  a301: { status: 'busy', current: '产品周会 · 至 16:30', next: '17:00 客户演示' },
-  b206: { status: 'free', current: '空闲', next: '今天 18:00 无排期' },
-  c110: { status: 'busy', current: '董事会 · 至 15:45', next: '明天 09:30 战略会' },
-  d088: { status: 'free', current: '空闲', next: '今天 14:00–15:00 面试' },
-}
+/** 会议室状态缓存：id → { status, current, next } */
+let liveRoomStatus = {}
+let roomsSource = 'mock'
 
 /** 候选时段模板（按本地时区；已过去的会在 buildAvailableTimeSlots 里过滤） */
 const TIME_SLOT_TEMPLATES = [
@@ -40,10 +40,13 @@ function buildAvailableTimeSlots(now = new Date(), limit = 6) {
       start.setDate(start.getDate() + dayOffset)
       start.setHours(template.hour, template.minute, 0, 0)
       if (start.getTime() <= now.getTime() + SLOT_LEAD_MS) continue
+      const end = new Date(start)
+      end.setHours(template.endHour, template.endMinute, 0, 0)
       slots.push({
         id: `d${dayOffset}-h${String(template.hour).padStart(2, '0')}${String(template.minute).padStart(2, '0')}`,
         label: `${DAY_LABELS[dayOffset]}${template.part}`,
         startAt: start.getTime(),
+        endAt: end.getTime(),
       })
       if (slots.length >= limit) {
         latestTimeSlots = slots
@@ -77,7 +80,69 @@ function esc(value) {
 }
 
 function roomLabel(id) {
-  return ROOMS.find((item) => item.id === id)?.name || id
+  return liveRooms.find((item) => String(item.id) === String(id))?.name || id
+}
+
+function slotById(id) {
+  return latestTimeSlots.find((item) => item.id === id) || null
+}
+
+function authHeaders(extra = {}) {
+  const headers = { ...extra }
+  const token = readPortalTokens()?.access_token
+  if (token) headers.Authorization = `Bearer ${token}`
+  return headers
+}
+
+async function ammokeFetch(path, options = {}) {
+  const response = await fetch(`/api/public/ammoke${path}`, {
+    cache: 'no-store',
+    ...options,
+    headers: authHeaders({
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.headers || {}),
+    }),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    const error = new Error(data.message || data.error || `请求失败 (${response.status})`)
+    error.status = response.status
+    error.payload = data
+    throw error
+  }
+  return data
+}
+
+async function loadLiveRooms() {
+  try {
+    const data = await ammokeFetch('/rooms')
+    if (Array.isArray(data.rooms) && data.rooms.length) {
+      liveRooms = data.rooms
+      roomsSource = data.source || 'meeting'
+      return liveRooms
+    }
+  } catch {
+    roomsSource = 'mock'
+  }
+  return liveRooms
+}
+
+async function loadLiveRoomStatus() {
+  try {
+    const data = await ammokeFetch('/rooms/status')
+    const map = {}
+    for (const room of data.rooms || []) {
+      map[String(room.id)] = room
+      if (!liveRooms.some((item) => String(item.id) === String(room.id))) {
+        liveRooms.push(room)
+      }
+    }
+    liveRoomStatus = map
+    roomsSource = data.source || roomsSource
+    return map
+  } catch {
+    return liveRoomStatus
+  }
 }
 
 function timeLabel(id) {
@@ -158,6 +223,17 @@ export function initAmmokeAgent() {
   function pushMessage(role, content, extras = null) {
     state.messages.push({ role, content, extras })
     render()
+  }
+
+  async function ensurePortalLogin() {
+    const user = await loadSiteAccount()
+    if (user?.id) return user
+    setComposerEnabled(false, '请先登录')
+    hint.textContent = '创建前需登录安托未来账号。'
+    pushMessage('assistant', '创建会议或访客邀约需要先登录。登录后会回到本页继续。', {
+      chips: [{ value: 'login', label: '去登录' }],
+    })
+    return null
   }
 
   function startWelcome() {
@@ -331,15 +407,19 @@ export function initAmmokeAgent() {
     })
   }
 
-  function askMeetingRoom(prefillRoom = '') {
+  async function askMeetingRoom(prefillRoom = '') {
     state.step = 'meeting-room'
     state.awaitingText = ''
     if (prefillRoom) state.draft.room = prefillRoom
     setComposerEnabled(false, '请选择会议室')
-    hint.textContent = '选择一间会议室。'
-    const chips = ROOMS.map((room) => ({
+    hint.textContent = '正在加载会议室…'
+    pushMessage('assistant', '正在读取可用会议室…')
+    await loadLiveRooms()
+    if (state.step !== 'meeting-room') return
+    hint.textContent = roomsSource === 'meeting' ? '选择一间会议室（来自会议预约系统）。' : '选择一间会议室（演示列表，正式房间需配置会议对接）。'
+    const chips = liveRooms.map((room) => ({
       value: `room:${room.id}`,
-      label: `${room.name} · ${room.seats}人`,
+      label: `${room.name}${room.seats ? ` · ${room.seats}人` : ''}`,
     }))
     pushMessage(
       'assistant',
@@ -459,7 +539,7 @@ export function initAmmokeAgent() {
     state.step = 'meeting-confirm'
     state.awaitingText = ''
     setComposerEnabled(false, '请确认会议信息')
-    hint.textContent = '确认后将生成 mock 会议号。'
+    hint.textContent = '确认后将写入会议预约系统。'
     const { topic, time, timeLabel: savedTimeLabel, room, attendees } = state.draft
     pushMessage('assistant', '请确认会议信息：', {
       card: {
@@ -477,29 +557,70 @@ export function initAmmokeAgent() {
     })
   }
 
-  function finishMeeting() {
-    state.step = 'done'
-    const code = mockMeetingCode()
-    state.draft.code = code
-    setComposerEnabled(false, '会话已完成')
-    hint.textContent = '会议已创建（演示数据）。可重新开始或继续其他能力。'
-    pushMessage('assistant', '会议已创建（演示）。', {
-      card: {
-        title: '创建成功',
-        body: `会议号 ${code}`,
-        lines: [
-          `主题：${state.draft.topic}`,
-          `时间：${state.draft.timeLabel || timeLabel(state.draft.time)}`,
-          `地点：${roomLabel(state.draft.room)}`,
-          '真实下单接口稍后接入，当前为 mock。',
-        ],
-        actions: [
-          { value: 'intent:visitor', label: '接着邀访客' },
-          { value: 'intent:room', label: '看会议室' },
+  async function finishMeeting() {
+    const user = await ensurePortalLogin()
+    if (!user) return
+    if (roomsSource !== 'meeting' || !/^\d+$/.test(String(state.draft.room || ''))) {
+      pushMessage('assistant', '会议室尚未对接正式系统（缺少会议服务账号或 Auth bridge）。请联系管理员配置后重试。', {
+        chips: [{ value: 'reset', label: '回到首页能力' }],
+      })
+      return
+    }
+
+    state.step = 'meeting-submitting'
+    setComposerEnabled(false, '正在创建…')
+    hint.textContent = '正在写入会议预约系统…'
+    pushMessage('assistant', '正在创建会议，请稍候…')
+
+    const slot = slotById(state.draft.time)
+    try {
+      const result = await ammokeFetch('/meetings', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: state.draft.topic,
+          roomId: Number(state.draft.room),
+          startAt: slot?.startAt,
+          endAt: slot?.endAt,
+          people: state.selectedPeople || [],
+        }),
+      })
+      state.step = 'done'
+      state.draft.code = result.code || `MTG-${result.id}`
+      setComposerEnabled(false, '会话已完成')
+      hint.textContent = '会议已写入会议预约系统。'
+      const lines = [
+        `主题：${state.draft.topic}`,
+        `时间：${state.draft.timeLabel || timeLabel(state.draft.time)}`,
+        `地点：${result.roomName || roomLabel(state.draft.room)}`,
+      ]
+      if (result.meetingPageUrl) lines.push(`详情：${result.meetingPageUrl}`)
+      if (Array.isArray(result.unmatchedAttendees) && result.unmatchedAttendees.length) {
+        lines.push(`未匹配参会人：${result.unmatchedAttendees.join('、')}`)
+      }
+      pushMessage('assistant', '会议已创建。', {
+        card: {
+          title: '创建成功',
+          body: `会议号 ${state.draft.code}`,
+          lines,
+          actions: [
+            { value: 'intent:visitor', label: '接着邀访客' },
+            { value: 'intent:room', label: '看会议室' },
+            { value: 'reset', label: '回到首页能力' },
+          ],
+        },
+      })
+    } catch (error) {
+      state.step = 'meeting-confirm'
+      setComposerEnabled(false, '创建失败，可重试')
+      hint.textContent = error.message || '创建失败'
+      pushMessage('assistant', `创建失败：${error.message || '请稍后重试'}`, {
+        chips: [
+          { value: 'confirm:meeting', label: '再试一次' },
+          { value: 'intent:meeting', label: '重来' },
           { value: 'reset', label: '回到首页能力' },
         ],
-      },
-    })
+      })
+    }
   }
 
   function askVisitorName() {
@@ -521,7 +642,7 @@ export function initAmmokeAgent() {
     state.step = 'visitor-phone'
     state.awaitingText = 'visitorPhone'
     setComposerEnabled(true, '输入手机号')
-    hint.textContent = '用于发送邀约（演示不会真发短信）。'
+    hint.textContent = '用于发送邀约短信（正式系统）。'
     pushMessage('assistant', '访客手机号是？', {
       form: {
         name: 'visitorPhone',
@@ -565,7 +686,7 @@ export function initAmmokeAgent() {
     state.step = 'visitor-confirm'
     state.awaitingText = ''
     setComposerEnabled(false, '请确认邀约信息')
-    hint.textContent = '确认后生成 mock 邀约码。'
+    hint.textContent = '确认后将写入访客邀约系统。'
     const { visitorName, visitorPhone, visitTime, visitTimeLabel, reason } = state.draft
     pushMessage('assistant', '请确认访客邀约：', {
       card: {
@@ -583,43 +704,87 @@ export function initAmmokeAgent() {
     })
   }
 
-  function finishVisitor() {
-    state.step = 'done'
-    const code = mockInviteCode()
-    state.draft.inviteCode = code
-    setComposerEnabled(false, '会话已完成')
-    hint.textContent = '邀约已生成（演示数据）。'
-    pushMessage('assistant', '访客邀约已生成（演示）。', {
-      card: {
-        title: '邀约成功',
-        body: `邀约码 ${code}`,
-        lines: [
-          `访客：${state.draft.visitorName}`,
-          `链接：https://visitor.atuofuture.com/i/${code.toLowerCase()}`,
-          '真实短信/通行授权稍后接入。',
-        ],
-        actions: [
-          { value: 'intent:meeting', label: '发起会议' },
+  async function finishVisitor() {
+    const user = await ensurePortalLogin()
+    if (!user) return
+
+    state.step = 'visitor-submitting'
+    setComposerEnabled(false, '正在创建…')
+    hint.textContent = '正在写入访客邀约系统…'
+    pushMessage('assistant', '正在创建访客邀约，请稍候…')
+
+    const slot = slotById(state.draft.visitTime)
+    try {
+      const result = await ammokeFetch('/visitors', {
+        method: 'POST',
+        body: JSON.stringify({
+          visitorName: state.draft.visitorName,
+          visitorPhone: state.draft.visitorPhone,
+          startAt: slot?.startAt,
+          endAt: slot?.endAt,
+          purpose: reasonLabel(state.draft.reason),
+          reasonLabel: reasonLabel(state.draft.reason),
+        }),
+      })
+      state.step = 'done'
+      state.draft.inviteCode = result.inviteCode || mockInviteCode()
+      setComposerEnabled(false, '会话已完成')
+      hint.textContent = '访客邀约已写入正式系统。'
+      const lines = [
+        `访客：${state.draft.visitorName}`,
+        `到访：${state.draft.visitTimeLabel || timeLabel(state.draft.visitTime)}`,
+      ]
+      if (result.inviteUrl) lines.push(`链接：${result.inviteUrl}`)
+      if (result.status) lines.push(`状态：${result.status}`)
+      pushMessage('assistant', '访客邀约已创建。', {
+        card: {
+          title: '邀约成功',
+          body: `邀约码 ${state.draft.inviteCode}`,
+          lines,
+          actions: [
+            { value: 'intent:meeting', label: '发起会议' },
+            { value: 'reset', label: '回到首页能力' },
+          ],
+        },
+      })
+    } catch (error) {
+      state.step = 'visitor-confirm'
+      setComposerEnabled(false, '创建失败，可重试')
+      hint.textContent = error.message || '创建失败'
+      pushMessage('assistant', `创建失败：${error.message || '请稍后重试'}`, {
+        chips: [
+          { value: 'confirm:visitor', label: '再试一次' },
+          { value: 'intent:visitor', label: '重来' },
           { value: 'reset', label: '回到首页能力' },
         ],
-      },
-    })
+      })
+    }
   }
 
-  function askRoomPick() {
+  async function askRoomPick() {
     state.step = 'room-pick'
     state.awaitingText = ''
     setComposerEnabled(false, '请选择会议室')
-    hint.textContent = '查看某一间会议室的当前状态。'
+    hint.textContent = '正在加载会议室状态…'
+    pushMessage('assistant', '正在读取会议室…')
+    await loadLiveRoomStatus()
+    if (!Object.keys(liveRoomStatus).length) await loadLiveRooms()
+    if (state.step !== 'room-pick') return
+    hint.textContent = roomsSource === 'meeting' ? '查看某一间会议室的当前状态。' : '演示列表（正式状态需配置会议对接）。'
     pushMessage('assistant', '想看哪间会议室？', {
-      chips: ROOMS.map((room) => ({ value: `status:${room.id}`, label: room.name })),
+      chips: liveRooms.map((room) => ({ value: `status:${room.id}`, label: room.name })),
     })
   }
 
   function showRoomStatus(roomId) {
     state.step = 'done'
     state.draft.room = roomId
-    const meta = ROOM_STATUS[roomId] || { status: 'free', current: '空闲', next: '暂无排期' }
+    const room = liveRooms.find((item) => String(item.id) === String(roomId))
+    const meta = liveRoomStatus[String(roomId)] || {
+      status: 'free',
+      current: roomsSource === 'meeting' ? '空闲' : '演示：空闲',
+      next: roomsSource === 'meeting' ? '今天暂无排期' : '正式状态待对接',
+    }
     const busy = meta.status === 'busy'
     setComposerEnabled(false, '会话已完成')
     hint.textContent = '可在此房间发起会议，或查看其他房间。'
@@ -627,7 +792,7 @@ export function initAmmokeAgent() {
       card: {
         title: busy ? '使用中' : '空闲可用',
         body: meta.current,
-        lines: [`下一场：${meta.next}`, `容量：${ROOMS.find((r) => r.id === roomId)?.seats || '-'} 人`],
+        lines: [`下一场：${meta.next}`, `容量：${room?.seats || '-'} 人`],
         actions: [
           { value: `book:${roomId}`, label: '在此发起会议' },
           { value: 'intent:room', label: '看其他房间' },
@@ -711,6 +876,10 @@ export function initAmmokeAgent() {
       return
     }
     if (state.awaitingText === 'visitorPhone') {
+      if (!/^1\d{10}$/.test(text)) {
+        pushMessage('assistant', '请输入 11 位手机号（1 开头）。')
+        return
+      }
       state.draft.visitorPhone = text
       askVisitorTime()
       return
@@ -723,6 +892,10 @@ export function initAmmokeAgent() {
     if (!action) return
     if (action === 'reset') {
       startWelcome()
+      return
+    }
+    if (action === 'login') {
+      void startSiteLogin({ forceLogin: true })
       return
     }
     if (action.startsWith('intent:')) {

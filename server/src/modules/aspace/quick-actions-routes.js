@@ -508,6 +508,7 @@ publicAspaceRouter.get('/colleagues', (request, response) => {
       id: String(user.dingtalkUserId || user.dingtalkUnionId || user.id || ''),
       name: String(user.name || '').trim(),
       department: Array.isArray(user.departments) ? (user.departments[0] || '') : '',
+      email: String(user.email || '').trim().toLowerCase(),
     }))
     .filter((item) => item.id && item.name)
     .filter((item) => {
