@@ -1,5 +1,5 @@
 import { SITE_NAV_ITEMS, syncAgentNavChildren } from '../data/site-nav.js'
-import { APP_DOWNLOAD_PATH, LEGACY_SITE_URL, OFFICIAL_SITE_URL } from '../data/site-links.js'
+import { APP_DOWNLOAD_PATH, LEGACY_SITE_URL, OFFICIAL_SITE_URL, SHOW_APP_DOWNLOAD } from '../data/site-links.js'
 import { bindSiteAccount, renderSiteAccount } from '../lib/site-account.js'
 import { applyHardwareSimpleCms, applyProductLibraryCms, resolveHardwareMegaGroups } from '../data/hardware-catalog.js'
 import { loadProductLibraryContent, loadSimplePageContent } from '../services/site-settings-api.js'
@@ -295,6 +295,17 @@ function renderAppDownloadHeader(root) {
   `
 }
 
+function renderAppDownloadLink(root, { mobile = false } = {}) {
+  if (!SHOW_APP_DOWNLOAD) return ''
+  const cls = mobile
+    ? 'site-header__btn site-header__download site-header__download--mobile'
+    : 'site-header__btn site-header__download'
+  return `<a class="${cls}" href="${root}${APP_DOWNLOAD_PATH}" aria-label="下载 App" title="下载 App">
+            <span class="material-symbols-outlined" aria-hidden="true">download</span>
+            ${mobile ? '<span>下载 App</span>' : ''}
+          </a>`
+}
+
 function renderLegacySiteLink() {
   return `<a class="site-header__btn site-header__legacy" href="${LEGACY_SITE_URL}" target="_blank" rel="noopener">
             <span class="material-symbols-outlined" aria-hidden="true">history</span>访问旧版
@@ -314,6 +325,7 @@ export function renderSiteNav(activeId) {
           ${renderDesktopNav(activeId, root)}
         </nav>
         <div class="site-header__actions hidden md:flex items-center">
+          ${renderAppDownloadLink(root)}
           ${renderLegacySiteLink()}
           ${renderSiteAccount(window.ASPACE_CURRENT_USER)}
         </div>
@@ -339,6 +351,7 @@ export function renderSiteNav(activeId) {
             ${renderMobileNav(activeId, root)}
           </nav>
           <div class="site-mobile-drawer__actions">
+            ${renderAppDownloadLink(root, { mobile: true })}
             ${renderLegacySiteLink()}
             ${renderSiteAccount(window.ASPACE_CURRENT_USER)}
           </div>

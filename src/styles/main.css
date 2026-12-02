@@ -1028,6 +1028,47 @@
     font-weight: 700;
   }
 
+  .site-header .site-header__actions .site-header__download {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    margin-right: 0.85rem;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 9999px;
+    color: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .site-header .site-header__actions .site-header__download .material-symbols-outlined {
+    font-size: 18px;
+  }
+
+  .site-header .site-header__actions .site-header__download:hover {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .site-mobile-drawer__actions .site-header__download--mobile {
+    justify-content: flex-start;
+    gap: 0.35rem;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 10px 4px;
+    border: 0;
+    border-radius: 0;
+    color: rgba(255, 255, 255, 0.86);
+    background: transparent;
+    font-size: 14px;
+  }
+
+  .site-mobile-drawer__actions .site-header__download--mobile .material-symbols-outlined {
+    font-size: 18px;
+  }
+
   .site-header .site-header__actions .site-header__legacy {
     gap: 0.3rem;
     margin-right: 1.25rem;
