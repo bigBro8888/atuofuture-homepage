@@ -20,6 +20,7 @@ import { loadAndApplyAboutContent } from './about-page.js'
 import { loadAndApplySiteSettings } from '../services/site-settings-api.js'
 import { initSiemensHome } from './home-siemens.js'
 import { scheduleBrandFonts } from '../lib/brand-fonts.js'
+import { revealIconFont } from '../lib/icon-font.js'
 
 function initTokenLinks() {
   document.querySelectorAll('[data-token-link]').forEach((el) => {
@@ -866,6 +867,8 @@ function bootstrap() {
   initScrollReveal()
   initBackToTop()
   scheduleBrandFonts()
+  revealIconFont()
 }
 
+revealIconFont()
 bootstrap()

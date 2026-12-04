@@ -8,8 +8,11 @@
   font-family: 'Material Symbols Outlined';
   font-style: normal;
   font-weight: 400;
+  /* optional：超时未下完则继续隐藏，避免系统字体把连字名裁成 ex/xa */
   font-display: block;
-  src: url('https://atuofuture.oss-cn-shanghai.aliyuncs.com/website/static/assets/fonts/material-symbols-outlined.woff2') format('woff2');
+  src:
+    url('/assets/fonts/material-symbols-outlined.woff2') format('woff2'),
+    url('https://atuofuture.oss-cn-shanghai.aliyuncs.com/website/static/assets/fonts/material-symbols-outlined.woff2') format('woff2');
 }
 
 .material-symbols-outlined {
@@ -30,6 +33,12 @@
   -webkit-font-feature-settings: 'liga';
   -webkit-font-smoothing: antialiased;
   font-feature-settings: 'liga';
+  /* 字体未就绪时隐藏连字原文，防止网慢出现 expand_more →「ex」残字 */
+  visibility: hidden;
+}
+
+html.icons-ready .material-symbols-outlined {
+  visibility: visible;
 }
 
 @layer base {

@@ -4,8 +4,19 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <link rel="stylesheet" href="/src/styles/main.css"/>
-<link rel="preconnect" href="https://atuofuture.oss-cn-shanghai.aliyuncs.com" crossorigin>
-<link rel="preload" href="https://atuofuture.oss-cn-shanghai.aliyuncs.com/website/static/assets/fonts/material-symbols-outlined.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/material-symbols-outlined.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+/* 图标字体就绪前不显示连字原文，避免网慢出现 ex/xa */
+(function () {
+  function ready() { document.documentElement.classList.add('icons-ready') }
+  if (!document.fonts || !document.fonts.load) { ready(); return }
+  try { if (document.fonts.check('24px "Material Symbols Outlined"')) { ready(); return } } catch (e) {}
+  Promise.race([
+    document.fonts.load('24px "Material Symbols Outlined"'),
+    new Promise(function (r) { setTimeout(r, 5000) })
+  ]).then(ready).catch(ready)
+})()
+</script>
 <title>安托未来 | AI 原生空间智能</title>
 </head>
 <body class="bg-background text-on-surface font-body-md" data-page="home" data-nav-depth="0">
