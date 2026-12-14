@@ -17499,6 +17499,35 @@ a.ag-eco__agent:visited {
     linear-gradient(90deg, #0b162c 0 65%, #111f38 65% 100%);
   box-shadow: 0 16px 40px rgba(7, 26, 51, .12);
 }
+.ag-story__stage.is-v4-demo {
+  grid-template-columns: 1fr;
+  min-height: min(72vh, 760px);
+  background: #101f2a;
+}
+.ag-story__stage.is-v4-demo .ag-story__scene {
+  min-height: min(72vh, 760px);
+}
+.ag-story__stage.is-v4-demo .ag-story__aside,
+.ag-story__stage.is-v4-demo .ag-story__pins,
+.ag-story__stage.is-v4-demo .ag-story__person-dialog,
+.ag-story__stage.is-v4-demo .ag-story__actor {
+  display: none !important;
+}
+.ag-story__v4-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #101f2a;
+  opacity: 0;
+  transition: opacity .4s ease;
+}
+.ag-story__v4-frame.is-ready {
+  opacity: 1;
+}
 .ag-story__stage.is-animating,
 .ag-story__aside.is-animating,
 .ag-story__scene.is-animating {
