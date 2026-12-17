@@ -354,9 +354,24 @@
               <label>备注名称
                 <input type="text" data-photo-field="title" placeholder="例如：创始人合影" maxlength="80" />
               </label>
-              <label>图片链接
-                <input type="url" data-photo-field="imageUrl" placeholder="https://… 或粘贴素材库链接" />
-              </label>
+              <div class="admin-photo-checkin-image-row">
+                <div class="admin-photo-checkin-preview" data-photo-checkin-preview aria-hidden="true">
+                  <img data-photo-checkin-preview-img alt="" hidden />
+                  <span data-photo-checkin-preview-empty>暂无预览</span>
+                </div>
+                <div class="admin-photo-checkin-image-fields">
+                  <label>图片链接
+                    <input type="url" data-photo-field="imageUrl" placeholder="https://… 或点击下方重新上传" />
+                  </label>
+                  <div class="admin-assets-toolbar">
+                    <label class="admin-home-upload admin-assets-upload" style="background:#0f766e">
+                      重新上传图片
+                      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" data-photo-checkin-form-upload />
+                    </label>
+                    <span class="admin-assets-progress" data-photo-checkin-form-progress hidden></span>
+                  </div>
+                </div>
+              </div>
               <div class="admin-assets-toolbar">
                 <button type="button" data-photo-checkin-save>保存并发布</button>
                 <button type="button" data-photo-checkin-cancel>取消</button>

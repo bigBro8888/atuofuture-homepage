@@ -9,11 +9,13 @@
 }
 
 :root {
-  --pc-bg: #07131f;
-  --pc-panel: #0f2233;
-  --pc-cyan: #1ec9b4;
-  --pc-text: #f4f8fb;
-  --pc-muted: #9db0c0;
+  --pc-ink: #142033;
+  --pc-muted: #5d6b7c;
+  --pc-line: rgba(20, 32, 51, .08);
+  --pc-accent: #0f8f9f;
+  --pc-accent-soft: #e6f6f8;
+  --pc-paper: #f3f6f9;
+  --pc-card: #ffffff;
   --pc-safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
@@ -22,9 +24,9 @@
 html, body {
   margin: 0;
   min-height: 100%;
-  background: var(--pc-bg);
-  color: var(--pc-text);
-  font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  background: var(--pc-paper);
+  color: var(--pc-ink);
+  font-family: "Söhne", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -36,7 +38,7 @@ body {
   font-family: 'Material Symbols Outlined';
   font-weight: 400;
   font-style: normal;
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1;
   letter-spacing: normal;
   text-transform: none;
@@ -50,40 +52,60 @@ body {
 
 .pc-share {
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
   background:
-    radial-gradient(120% 70% at 50% 0%, #143248 0%, transparent 58%),
-    var(--pc-bg);
+    radial-gradient(90% 55% at 12% -10%, rgba(15, 143, 159, .16), transparent 55%),
+    radial-gradient(70% 45% at 100% 0%, rgba(20, 32, 51, .06), transparent 50%),
+    linear-gradient(180deg, #eef3f7 0%, #f7f9fb 42%, #eef2f6 100%);
 }
 
-.pc-share__loading,
-.pc-share__empty {
-  margin: auto;
-  padding: 32px 24px;
-  text-align: center;
-  color: var(--pc-muted);
-  font-size: 15px;
+.pc-share__shell {
+  width: min(460px, 100%);
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 18px calc(118px + var(--pc-safe-bottom));
 }
 
 .pc-share__head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 16px 18px 8px;
+  gap: 14px;
+  margin-bottom: 18px;
 }
 
 .pc-share__brand {
   height: 22px;
   width: auto;
   display: block;
+  opacity: .92;
+}
+
+.pc-share__head-text {
+  min-width: 0;
+  border-left: 1px solid var(--pc-line);
+  padding-left: 14px;
+}
+
+.pc-share__eyebrow {
+  margin: 0 0 2px;
+  font-size: 11px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--pc-accent);
+  font-weight: 600;
 }
 
 .pc-share__title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: .4px;
+  font-size: clamp(18px, 4.6vw, 22px);
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: .02em;
+  color: var(--pc-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pc-share__stage {
@@ -91,76 +113,107 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 16px 108px;
   min-height: 0;
 }
 
 .pc-share__figure {
   margin: 0;
-  width: min(100%, 560px);
-  border-radius: 18px;
+  width: 100%;
+  border-radius: 22px;
   overflow: hidden;
-  background: #0a1824;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, .35);
+  background: #dbe3ec;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .7) inset,
+    0 18px 40px rgba(20, 32, 51, .12);
+  position: relative;
+}
+
+.pc-share__figure::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
+  border-radius: inherit;
 }
 
 .pc-share__figure img {
   display: block;
   width: 100%;
   height: auto;
-  max-height: min(72dvh, 820px);
+  max-height: min(68dvh, 760px);
   object-fit: contain;
-  background: #08141e;
+  background:
+    linear-gradient(135deg, #edf2f6 0%, #d7e0ea 100%);
   -webkit-touch-callout: default;
   user-select: none;
 }
 
-.pc-share__caption {
-  margin: 0;
-  padding: 12px 14px 14px;
-  font-size: 14px;
-  color: var(--pc-muted);
-  background: linear-gradient(180deg, transparent, rgba(8, 20, 30, .55));
-}
-
-.pc-share__bar {
+.pc-share__dock {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 50%;
+  bottom: calc(16px + var(--pc-safe-bottom));
+  transform: translateX(-50%);
   z-index: 5;
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  padding: 14px 18px calc(14px + var(--pc-safe-bottom));
-  background: linear-gradient(180deg, transparent, rgba(7, 19, 31, .92) 28%, #07131f);
+  width: min(420px, calc(100% - 28px));
+  display: grid;
+  grid-template-columns: 1.35fr .9fr;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .88);
+  border: 1px solid rgba(255, 255, 255, .7);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: 0 14px 36px rgba(20, 32, 51, .12);
 }
 
-.pc-share__action {
+.pc-share__btn {
   appearance: none;
   border: 0;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--pc-cyan);
-  color: #05242a;
+  min-height: 48px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: .02em;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(30, 201, 180, .28);
-  transition: transform .16s ease, filter .16s ease;
+  transition: transform .16s ease, background .16s ease, color .16s ease;
 }
 
-.pc-share__action:hover {
-  filter: brightness(1.06);
+.pc-share__btn:active {
+  transform: scale(.98);
 }
 
-.pc-share__action:active {
-  transform: scale(.96);
+.pc-share__btn--primary {
+  background: var(--pc-ink);
+  color: #fff;
 }
 
-.pc-share__action .material-symbols-outlined {
-  font-size: 26px;
+.pc-share__btn--primary:hover {
+  background: #0d1726;
+}
+
+.pc-share__btn--ghost {
+  background: var(--pc-accent-soft);
+  color: #0a6b78;
+}
+
+.pc-share__btn--ghost:hover {
+  background: #d7f0f3;
+}
+
+.pc-share__empty {
+  margin: auto;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--pc-muted);
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .pc-share__toast {
@@ -171,10 +224,9 @@ body {
   z-index: 6;
   max-width: min(86vw, 320px);
   padding: 10px 14px;
-  border-radius: 999px;
-  background: rgba(15, 34, 51, .92);
-  border: 1px solid rgba(255, 255, 255, .12);
-  color: #e8f3f8;
+  border-radius: 12px;
+  background: rgba(20, 32, 51, .92);
+  color: #f4f8fb;
   font-size: 13px;
   text-align: center;
   opacity: 0;
@@ -188,7 +240,10 @@ body {
 }
 
 @media (min-width: 900px) {
-  .pc-share__stage {
-    padding-bottom: 120px;
+  .pc-share__shell {
+    padding-top: 28px;
+  }
+  .pc-share__figure {
+    border-radius: 26px;
   }
 }

@@ -669,6 +669,63 @@ publicPagesRouter.get('/photo-checkin/qr', async (request, response, next) => {
   }
 })
 
+/** 同源代理下载，规避 OSS CORS，让「下载」按钮可直接落盘 */
+publicPagesRouter.get('/photo-checkin/download', async (request, response, next) => {
+  try {
+    const item = findPublicPhotoCheckinItem(request.query.id)
+    if (!item?.imageUrl) return response.status(404).json({ error: 'photo_not_found' })
+
+    let remote
+    try {
+      remote = new URL(item.imageUrl)
+    } catch {
+      return response.status(400).json({ error: 'invalid_image_url' })
+    }
+    if (!['http:', 'https:'].includes(remote.protocol)) {
+      return response.status(400).json({ error: 'invalid_image_url' })
+    }
+
+    const upstream = await fetch(remote.toString(), {
+      headers: { Accept: 'image/*,*/*' },
+      redirect: 'follow',
+    })
+    if (!upstream.ok) {
+      return response.status(502).json({ error: 'image_fetch_failed', status: upstream.status })
+    }
+
+    const contentType = String(upstream.headers.get('content-type') || 'application/octet-stream').split(';')[0].trim()
+    const pathName = remote.pathname || ''
+    const extFromPath = pathName.match(/\.(jpe?g|png|webp|gif|bmp)$/i)?.[1]?.toLowerCase()
+    const extFromType = contentType.includes('jpeg') || contentType.includes('jpg')
+      ? 'jpg'
+      : contentType.includes('png')
+        ? 'png'
+        : contentType.includes('webp')
+          ? 'webp'
+          : contentType.includes('gif')
+            ? 'gif'
+            : extFromPath || 'jpg'
+    const rawName = String(item.title || item.id || 'photo')
+      .replace(/[\\/:*?"<>|]+/g, '_')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 40) || 'photo'
+    const asciiName = `${rawName.replace(/[^\x20-\x7E]/g, '_') || 'photo'}.${extFromType}`
+    const utfName = encodeURIComponent(`${rawName}.${extFromType}`)
+
+    const buffer = Buffer.from(await upstream.arrayBuffer())
+    response.set({
+      'Content-Type': contentType || `image/${extFromType}`,
+      'Content-Length': String(buffer.length),
+      'Content-Disposition': `attachment; filename="${asciiName}"; filename*=UTF-8''${utfName}`,
+      'Cache-Control': 'private, max-age=120',
+    })
+    response.send(buffer)
+  } catch (error) {
+    next(error)
+  }
+})
+
 publicPagesRouter.get('/simple/:key', (request, response) => {
   const page = getSimplePageConfig(request.params.key)
   if (!page || page.status !== 'published' || !page.publishedContent) {

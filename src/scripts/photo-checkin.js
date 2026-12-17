@@ -9,50 +9,81 @@ function toast(message) {
   el.textContent = message
   el.classList.add('is-on')
   window.clearTimeout(toast._timer)
-  toast._timer = window.setTimeout(() => el.classList.remove('is-on'), 2200)
+  toast._timer = window.setTimeout(() => el.classList.remove('is-on'), 2400)
 }
 
 function isWeChat() {
   return /micromessenger/i.test(navigator.userAgent || '')
 }
 
-function fileNameFromUrl(url, title = 'photo') {
-  try {
-    const path = new URL(url, window.location.origin).pathname
-    const base = path.split('/').pop() || ''
-    if (/\.(jpe?g|png|webp|gif)$/i.test(base)) return base
-  } catch {
-    /* ignore */
-  }
-  const safe = String(title || 'photo').replace(/[^\w\u4e00-\u9fff-]+/g, '_').slice(0, 40) || 'photo'
-  return `${safe}.jpg`
+function isIOS() {
+  return /iPad|iPhone|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 }
 
-async function downloadImage(imageUrl, title) {
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function downloadProxyUrl(id) {
+  return `/api/public/pages/photo-checkin/download?id=${encodeURIComponent(id)}`
+}
+
+async function downloadViaBlob(url, filename) {
+  const response = await fetch(url, { credentials: 'same-origin' })
+  if (!response.ok) throw new Error(`http_${response.status}`)
+  const blob = await response.blob()
+  const objectUrl = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = objectUrl
+  a.download = filename || 'photo.jpg'
+  a.rel = 'noopener'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 2000)
+}
+
+async function downloadImage(item) {
+  const proxy = downloadProxyUrl(item.id)
+  const filename = `${String(item.title || 'photo').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 40) || 'photo'}.jpg`
+
   try {
-    const response = await fetch(imageUrl, { mode: 'cors', credentials: 'omit' })
-    if (!response.ok) throw new Error(`http_${response.status}`)
-    const blob = await response.blob()
-    const objectUrl = URL.createObjectURL(blob)
+    // 同源代理：绕过 OSS CORS，多数浏览器可直接落盘
+    await downloadViaBlob(proxy, filename)
+    toast('已开始下载')
+    return
+  } catch {
+    /* continue */
+  }
+
+  // 退路：用隐藏 iframe / a 触发同源附件响应
+  try {
     const a = document.createElement('a')
-    a.href = objectUrl
-    a.download = fileNameFromUrl(imageUrl, title)
+    a.href = proxy
+    a.download = filename
+    a.rel = 'noopener'
     document.body.appendChild(a)
     a.click()
     a.remove()
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500)
-    toast('已开始下载')
+    toast(isWeChat() || isIOS() ? '若未弹出下载，请长按图片保存' : '已开始下载')
+    return
   } catch {
-    if (isWeChat()) {
-      toast('微信内请长按图片保存')
-      return
-    }
-    window.open(imageUrl, '_blank', 'noopener')
-    toast('已打开原图，可另存为')
+    /* continue */
   }
+
+  if (isWeChat() || isIOS()) {
+    toast('请长按上方照片保存到相册')
+    return
+  }
+  window.open(proxy, '_blank', 'noopener')
+  toast('已打开下载链接')
 }
 
-async function sharePage({ title, url, imageUrl }) {
+async function sharePage({ title, url }) {
   if (navigator.share) {
     try {
       await navigator.share({
@@ -67,46 +98,59 @@ async function sharePage({ title, url, imageUrl }) {
   }
   try {
     await navigator.clipboard.writeText(url)
-    toast(isWeChat() ? '链接已复制，可粘贴分享' : '链接已复制')
+    toast(isWeChat() ? '链接已复制，去粘贴分享' : '链接已复制')
   } catch {
     window.prompt('复制下面的链接分享', url)
   }
 }
 
 function renderEmpty(root, message) {
-  root.innerHTML = `<div class="pc-share__empty">${message}</div>`
+  root.innerHTML = `
+    <div class="pc-share__shell">
+      <div class="pc-share__empty">
+        <p>${escapeHtml(message)}</p>
+      </div>
+    </div>`
 }
 
 function renderItem(root, item) {
   const title = item.title || '打卡照片'
   const imageUrl = item.imageUrl
-  const pageUrl = `${window.location.origin}/photo-checkin/?id=${encodeURIComponent(item.id)}`
+  const pageUrl = `https://www.atuofuture.com/photo-checkin/?id=${encodeURIComponent(item.id)}`
   root.innerHTML = `
-    <header class="pc-share__head">
-      <img class="pc-share__brand" src="/assets/artink-logo-light.png" alt="Artink 安墨客" width="120" height="28" />
-      <h1 class="pc-share__title">AI 拍照打卡</h1>
-    </header>
-    <div class="pc-share__stage">
-      <figure class="pc-share__figure">
-        <img src="${imageUrl.replace(/"/g, '&quot;')}" alt="${title.replace(/"/g, '&quot;')}" decoding="async" />
-        <figcaption class="pc-share__caption">${title.replace(/</g, '&lt;')}</figcaption>
-      </figure>
-    </div>
-    <div class="pc-share__bar">
-      <button type="button" class="pc-share__action" data-pc-download aria-label="下载">
-        <span class="material-symbols-outlined" aria-hidden="true">download</span>
-      </button>
-      <button type="button" class="pc-share__action" data-pc-share aria-label="分享">
-        <span class="material-symbols-outlined" aria-hidden="true">share</span>
-      </button>
+    <div class="pc-share__shell">
+      <header class="pc-share__head">
+        <img class="pc-share__brand" src="/assets/artink-logo.png" alt="Artink 安墨客" width="120" height="28" />
+        <div class="pc-share__head-text">
+          <p class="pc-share__eyebrow">AI 拍照打卡</p>
+          <h1 class="pc-share__title">${escapeHtml(title)}</h1>
+        </div>
+      </header>
+
+      <div class="pc-share__stage">
+        <figure class="pc-share__figure">
+          <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(title)}" decoding="async" data-pc-photo />
+        </figure>
+      </div>
+
+      <div class="pc-share__dock">
+        <button type="button" class="pc-share__btn pc-share__btn--primary" data-pc-download>
+          <span class="material-symbols-outlined" aria-hidden="true">download</span>
+          下载照片
+        </button>
+        <button type="button" class="pc-share__btn pc-share__btn--ghost" data-pc-share>
+          <span class="material-symbols-outlined" aria-hidden="true">ios_share</span>
+          分享
+        </button>
+      </div>
     </div>
   `
 
   root.querySelector('[data-pc-download]')?.addEventListener('click', () => {
-    void downloadImage(imageUrl, title)
+    void downloadImage(item)
   })
   root.querySelector('[data-pc-share]')?.addEventListener('click', () => {
-    void sharePage({ title, url: pageUrl, imageUrl })
+    void sharePage({ title, url: pageUrl })
   })
 
   document.title = `${title} | Artink 安墨客`

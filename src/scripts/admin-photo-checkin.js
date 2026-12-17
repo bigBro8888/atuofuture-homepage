@@ -131,12 +131,29 @@ function closeQr() {
   if (modal) modal.hidden = true
 }
 
+function syncPreview(url = '') {
+  const img = document.querySelector('[data-photo-checkin-preview-img]')
+  const empty = document.querySelector('[data-photo-checkin-preview-empty]')
+  const src = absoluteUrl(url)
+  if (img) {
+    if (src) {
+      img.src = src
+      img.hidden = false
+    } else {
+      img.removeAttribute('src')
+      img.hidden = true
+    }
+  }
+  if (empty) empty.hidden = Boolean(src)
+}
+
 function fillForm(item = null) {
   const form = document.querySelector('[data-photo-checkin-form]')
   if (!form) return
   form.querySelector('[data-photo-field="id"]').value = item?.id || ''
   form.querySelector('[data-photo-field="title"]').value = item?.title || ''
   form.querySelector('[data-photo-field="imageUrl"]').value = item?.imageUrl || ''
+  syncPreview(item?.imageUrl || '')
   form.hidden = false
   form.querySelector('[data-photo-field="title"]')?.focus()
 }
@@ -148,6 +165,7 @@ function hideForm() {
   form.querySelector('[data-photo-field="id"]').value = ''
   form.querySelector('[data-photo-field="title"]').value = ''
   form.querySelector('[data-photo-field="imageUrl"]').value = ''
+  syncPreview('')
 }
 
 async function saveForm() {
@@ -194,10 +212,10 @@ async function removeItem(id) {
   }
 }
 
-async function uploadImage(file) {
+async function uploadImage(file, { openForm = true, progressSel = '[data-photo-checkin-progress]' } = {}) {
   if (!file || uploading) return
   uploading = true
-  const progress = document.querySelector('[data-photo-checkin-progress]')
+  const progress = document.querySelector(progressSel)
   if (progress) {
     progress.hidden = false
     progress.textContent = `正在上传：${file.name}`
@@ -211,8 +229,9 @@ async function uploadImage(file) {
     if (!url) throw new Error('上传成功但未返回链接')
     const input = document.querySelector('[data-photo-field="imageUrl"]')
     if (input) input.value = url
+    syncPreview(url)
     const form = document.querySelector('[data-photo-checkin-form]')
-    if (form) form.hidden = false
+    if (openForm && form) form.hidden = false
     ctx.toast('图片已上传，可继续保存')
   } catch (error) {
     ctx.toast(error.message || '上传失败', true)
@@ -242,8 +261,17 @@ export function bindPhotoCheckinAdmin(helpers) {
   pane.querySelector('[data-photo-checkin-upload]')?.addEventListener('change', async (event) => {
     const input = event.target
     const file = input.files?.[0]
-    await uploadImage(file)
+    await uploadImage(file, { openForm: true, progressSel: '[data-photo-checkin-progress]' })
     input.value = ''
+  })
+  pane.querySelector('[data-photo-checkin-form-upload]')?.addEventListener('change', async (event) => {
+    const input = event.target
+    const file = input.files?.[0]
+    await uploadImage(file, { openForm: false, progressSel: '[data-photo-checkin-form-progress]' })
+    input.value = ''
+  })
+  pane.querySelector('[data-photo-field="imageUrl"]')?.addEventListener('input', (event) => {
+    syncPreview(event.target.value)
   })
   pane.querySelector('[data-photo-checkin-qr-close]')?.addEventListener('click', () => closeQr())
   pane.querySelector('[data-photo-checkin-qr-modal]')?.addEventListener('click', (event) => {
