@@ -12,12 +12,15 @@ function esc(value) {
   return ctx.escapeHtml(value)
 }
 
+/** 分享短链固定用正式域名，避免后台走 IP 入口时复制/展示成数字链接 */
+const SITE_ORIGIN = 'https://www.atuofuture.com'
+
 function absoluteUrl(url) {
   const text = String(url || '').trim()
   if (!text) return ''
   if (/^https?:\/\//i.test(text)) return text
   if (text.startsWith('//')) return `${window.location.protocol}${text}`
-  return `${window.location.origin}${text.startsWith('/') ? text : `/${text}`}`
+  return `${SITE_ORIGIN}${text.startsWith('/') ? text : `/${text}`}`
 }
 
 function sharePath(id) {
@@ -25,7 +28,7 @@ function sharePath(id) {
 }
 
 function shareUrl(id) {
-  return absoluteUrl(sharePath(id))
+  return `${SITE_ORIGIN}${sharePath(id)}`
 }
 
 function qrUrl(id) {

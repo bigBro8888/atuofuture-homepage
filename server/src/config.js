@@ -14,7 +14,20 @@ export const config = {
   adminPassword: process.env.ADMIN_PASSWORD || 'ChangeMe123!',
   dataFile: process.env.DATA_FILE || path.resolve(here, '../data/store.json'),
   uploadDir: process.env.UPLOAD_DIR || path.resolve(here, '../uploads'),
-  publicBaseUrl: process.env.PUBLIC_BASE_URL || 'https://www.atuofuture.com',
+  /** 对外分享/二维码用正式域名；勿写成内网 IP，否则扫码会打开数字链接 */
+  publicBaseUrl: (() => {
+    const raw = String(process.env.PUBLIC_BASE_URL || 'https://www.atuofuture.com').trim().replace(/\/$/, '')
+    if (!raw) return 'https://www.atuofuture.com'
+    try {
+      const host = new URL(raw).hostname
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host === 'localhost' || host === '127.0.0.1') {
+        return 'https://www.atuofuture.com'
+      }
+    } catch {
+      return 'https://www.atuofuture.com'
+    }
+    return raw
+  })(),
   versionSourceUrl: process.env.VERSION_SOURCE_URL || 'https://file.atuofuture.com/release/version',
   releaseBaseUrl: process.env.RELEASE_BASE_URL || 'https://file.atuofuture.com/release',
   versionCacheMs: Number(process.env.VERSION_CACHE_MS || 120000),
