@@ -342,43 +342,51 @@
             </div>
             <div class="admin-assets-toolbar">
               <button type="button" class="admin-assets-upload" data-photo-checkin-add>新建打卡图</button>
-              <label class="admin-home-upload admin-assets-upload" style="background:#0f766e">
+              <label class="admin-home-upload admin-assets-upload">
                 上传图片并填入
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" data-photo-checkin-upload />
               </label>
               <button type="button" data-photo-checkin-refresh>刷新列表</button>
               <span class="admin-assets-progress" data-photo-checkin-progress hidden></span>
             </div>
-            <div class="admin-photo-checkin-form" data-photo-checkin-form hidden>
-              <input type="hidden" data-photo-field="id" value="" />
-              <label>备注名称
-                <input type="text" data-photo-field="title" placeholder="例如：创始人合影" maxlength="80" />
-              </label>
-              <div class="admin-photo-checkin-image-row">
-                <div class="admin-photo-checkin-preview" data-photo-checkin-preview aria-hidden="true">
-                  <img data-photo-checkin-preview-img alt="" hidden />
-                  <span data-photo-checkin-preview-empty>暂无预览</span>
-                </div>
-                <div class="admin-photo-checkin-image-fields">
-                  <label>图片链接
-                    <input type="url" data-photo-field="imageUrl" placeholder="https://… 或点击下方重新上传" />
-                  </label>
-                  <div class="admin-assets-toolbar">
-                    <label class="admin-home-upload admin-assets-upload" style="background:#0f766e">
-                      重新上传图片
-                      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" data-photo-checkin-form-upload />
-                    </label>
-                    <span class="admin-assets-progress" data-photo-checkin-form-progress hidden></span>
-                  </div>
-                </div>
-              </div>
-              <div class="admin-assets-toolbar">
-                <button type="button" data-photo-checkin-save>保存并发布</button>
-                <button type="button" data-photo-checkin-cancel>取消</button>
-              </div>
-            </div>
             <div class="admin-home-list" data-photo-checkin-list></div>
             <p class="admin-assets-empty" data-photo-checkin-empty hidden>还没有打卡图，点击「新建打卡图」或先上传图片。</p>
+
+            <div class="admin-photo-checkin-edit-modal" data-photo-checkin-form hidden>
+              <div class="admin-photo-checkin-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="photo-checkin-edit-title">
+                <div class="admin-photo-checkin-edit-head">
+                  <h3 id="photo-checkin-edit-title" data-photo-checkin-form-title>编辑打卡图</h3>
+                  <button type="button" class="admin-photo-checkin-edit-close" data-photo-checkin-cancel aria-label="关闭">×</button>
+                </div>
+                <input type="hidden" data-photo-field="id" value="" />
+                <label>备注名称
+                  <input type="text" data-photo-field="title" placeholder="例如：创始人合影" maxlength="80" />
+                </label>
+                <div class="admin-photo-checkin-image-row">
+                  <div class="admin-photo-checkin-preview" data-photo-checkin-preview aria-hidden="true">
+                    <img data-photo-checkin-preview-img alt="" hidden />
+                    <span data-photo-checkin-preview-empty>暂无预览</span>
+                  </div>
+                  <div class="admin-photo-checkin-image-fields">
+                    <label>图片链接
+                      <input type="url" data-photo-field="imageUrl" placeholder="https://… 或点击下方重新上传" />
+                    </label>
+                    <div class="admin-assets-toolbar">
+                      <label class="admin-home-upload admin-assets-upload">
+                        重新上传图片
+                        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" data-photo-checkin-form-upload />
+                      </label>
+                      <span class="admin-assets-progress" data-photo-checkin-form-progress hidden></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="admin-photo-checkin-edit-actions">
+                  <button type="button" class="admin-photo-checkin-save" data-photo-checkin-save>保存并发布</button>
+                  <button type="button" data-photo-checkin-cancel>取消</button>
+                </div>
+              </div>
+            </div>
+
             <div class="admin-photo-checkin-qr-modal" data-photo-checkin-qr-modal hidden>
               <div class="admin-photo-checkin-qr-dialog" role="dialog" aria-modal="true" aria-label="分享二维码">
                 <img data-photo-checkin-qr-img alt="分享二维码" width="220" height="220" />

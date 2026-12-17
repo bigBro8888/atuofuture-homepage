@@ -150,18 +150,22 @@ function syncPreview(url = '') {
 function fillForm(item = null) {
   const form = document.querySelector('[data-photo-checkin-form]')
   if (!form) return
+  const titleEl = form.querySelector('[data-photo-checkin-form-title]')
+  if (titleEl) titleEl.textContent = item?.id ? '编辑打卡图' : '新建打卡图'
   form.querySelector('[data-photo-field="id"]').value = item?.id || ''
   form.querySelector('[data-photo-field="title"]').value = item?.title || ''
   form.querySelector('[data-photo-field="imageUrl"]').value = item?.imageUrl || ''
   syncPreview(item?.imageUrl || '')
   form.hidden = false
-  form.querySelector('[data-photo-field="title"]')?.focus()
+  document.body.style.overflow = 'hidden'
+  window.setTimeout(() => form.querySelector('[data-photo-field="title"]')?.focus(), 30)
 }
 
 function hideForm() {
   const form = document.querySelector('[data-photo-checkin-form]')
   if (!form) return
   form.hidden = true
+  document.body.style.overflow = ''
   form.querySelector('[data-photo-field="id"]').value = ''
   form.querySelector('[data-photo-field="title"]').value = ''
   form.querySelector('[data-photo-field="imageUrl"]').value = ''
@@ -254,7 +258,9 @@ export function bindPhotoCheckinAdmin(helpers) {
   pane.querySelector('[data-photo-checkin-refresh]')?.addEventListener('click', () => {
     loadPhotoCheckin().catch(() => {})
   })
-  pane.querySelector('[data-photo-checkin-cancel]')?.addEventListener('click', () => hideForm())
+  pane.querySelectorAll('[data-photo-checkin-cancel]').forEach((btn) => {
+    btn.addEventListener('click', () => hideForm())
+  })
   pane.querySelector('[data-photo-checkin-save]')?.addEventListener('click', () => {
     saveForm().catch(() => {})
   })
@@ -273,9 +279,17 @@ export function bindPhotoCheckinAdmin(helpers) {
   pane.querySelector('[data-photo-field="imageUrl"]')?.addEventListener('input', (event) => {
     syncPreview(event.target.value)
   })
+  pane.querySelector('[data-photo-checkin-form]')?.addEventListener('click', (event) => {
+    if (event.target === event.currentTarget) hideForm()
+  })
   pane.querySelector('[data-photo-checkin-qr-close]')?.addEventListener('click', () => closeQr())
   pane.querySelector('[data-photo-checkin-qr-modal]')?.addEventListener('click', (event) => {
     if (event.target === event.currentTarget) closeQr()
+  })
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return
+    const form = document.querySelector('[data-photo-checkin-form]')
+    if (form && !form.hidden) hideForm()
   })
 
   pane.addEventListener('click', (event) => {
