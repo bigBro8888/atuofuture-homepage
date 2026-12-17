@@ -2314,6 +2314,24 @@ body.admin-modal-open { overflow: hidden; }
   color: #5b6b7f;
   font-weight: 600;
 }
+/* 上传按钮也是 label，避免被上面的灰色文字样式盖掉 */
+.admin-photo-checkin-edit-dialog label.admin-assets-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: #1769ff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.admin-photo-checkin-edit-dialog label.admin-assets-upload:hover {
+  background: #0f5ae0;
+  color: #fff;
+}
 .admin-photo-checkin-edit-dialog input[type="text"],
 .admin-photo-checkin-edit-dialog input[type="url"] {
   min-height: 38px;
