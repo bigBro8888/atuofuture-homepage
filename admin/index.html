@@ -203,6 +203,7 @@
           <button type="button" data-content-kind="agents">空间智能体</button>
           <button type="button" data-content-kind="products">商品详情</button>
           <button type="button" data-content-kind="assets">素材管理</button>
+          <button type="button" data-content-kind="photo-checkin">打卡拍照演示</button>
         </nav>
 
         <div data-content-pane="news">
@@ -327,6 +328,49 @@
             <p class="admin-form-section__hint">支持 JPG / PNG / WebP / GIF 图片，MP4 / WebM / MOV 视频，以及 MP3 / WAV / M4A / OGG 音频；单文件不超过 300MB。</p>
             <div class="admin-home-list" data-assets-list></div>
             <p class="admin-assets-empty" data-assets-empty hidden>还没有素材，点击上方按钮上传。</p>
+          </div>
+        </div>
+
+        <div data-content-pane="photo-checkin" hidden>
+          <div class="admin-card admin-home-form">
+            <div class="admin-card__head">
+              <div>
+                <h2>打卡拍照演示</h2>
+                <p>为每张图片生成可扫码打开的分享页；用户可看图、下载与分享。短链形如 /photo-checkin/?id=</p>
+              </div>
+              <div class="admin-home-status"><b data-photo-checkin-status>--</b></div>
+            </div>
+            <div class="admin-assets-toolbar">
+              <button type="button" class="admin-assets-upload" data-photo-checkin-add>新建打卡图</button>
+              <label class="admin-home-upload admin-assets-upload" style="background:#0f766e">
+                上传图片并填入
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" data-photo-checkin-upload />
+              </label>
+              <button type="button" data-photo-checkin-refresh>刷新列表</button>
+              <span class="admin-assets-progress" data-photo-checkin-progress hidden></span>
+            </div>
+            <div class="admin-photo-checkin-form" data-photo-checkin-form hidden>
+              <input type="hidden" data-photo-field="id" value="" />
+              <label>备注名称
+                <input type="text" data-photo-field="title" placeholder="例如：创始人合影" maxlength="80" />
+              </label>
+              <label>图片链接
+                <input type="url" data-photo-field="imageUrl" placeholder="https://… 或粘贴素材库链接" />
+              </label>
+              <div class="admin-assets-toolbar">
+                <button type="button" data-photo-checkin-save>保存并发布</button>
+                <button type="button" data-photo-checkin-cancel>取消</button>
+              </div>
+            </div>
+            <div class="admin-home-list" data-photo-checkin-list></div>
+            <p class="admin-assets-empty" data-photo-checkin-empty hidden>还没有打卡图，点击「新建打卡图」或先上传图片。</p>
+            <div class="admin-photo-checkin-qr-modal" data-photo-checkin-qr-modal hidden>
+              <div class="admin-photo-checkin-qr-dialog" role="dialog" aria-modal="true" aria-label="分享二维码">
+                <img data-photo-checkin-qr-img alt="分享二维码" width="220" height="220" />
+                <a data-photo-checkin-qr-link href="#" target="_blank" rel="noopener"></a>
+                <button type="button" data-photo-checkin-qr-close>关闭</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>

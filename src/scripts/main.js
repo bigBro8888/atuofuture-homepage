@@ -11,6 +11,7 @@ import { initAgentsPage } from './agents-page.js'
 import { initSolutionsPage } from './solutions-page.js'
 import { initNewsPage } from './news-page.js'
 import { initNewsDetailPage } from './news-detail.js'
+import { initPhotoCheckinPage } from './photo-checkin.js'
 import { initSupportArtinkCasePage } from './support-artink-case.js'
 import { initAiTokenStore } from './ai-token-store.js'
 import { initOrder } from './order.js'
@@ -797,6 +798,12 @@ function bootstrap() {
     void initAspaceOne()
     initDemoRequestModal()
     markPageReady()
+    return
+  }
+
+  // 打卡拍照分享页：独立轻量页，不挂官网头尾
+  if (page === 'photo-checkin') {
+    void initPhotoCheckinPage().finally(markPageReady)
     return
   }
 

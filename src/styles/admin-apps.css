@@ -2238,6 +2238,89 @@ body.admin-modal-open { overflow: hidden; }
   color: #8b97a8;
   font-size: 13px;
 }
+.admin-photo-checkin-row {
+  gap: 12px;
+}
+.admin-photo-checkin-row__thumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #e8eef5;
+  display: grid;
+  place-items: center;
+  color: #8b97a8;
+  font-size: 11px;
+}
+.admin-photo-checkin-row__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.admin-photo-checkin-form {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 16px;
+  padding: 14px;
+  border: 1px solid #e8eef5;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.admin-photo-checkin-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: #5b6b7f;
+  font-weight: 600;
+}
+.admin-photo-checkin-form input[type="text"],
+.admin-photo-checkin-form input[type="url"] {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #d7e0ea;
+  border-radius: 9px;
+  background: #fff;
+  font-size: 13px;
+  color: #1a2b3c;
+}
+.admin-photo-checkin-qr-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 22, 40, .46);
+  padding: 20px;
+}
+.admin-photo-checkin-qr-modal[hidden] {
+  display: none !important;
+}
+.admin-photo-checkin-qr-dialog {
+  width: min(360px, 100%);
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 20px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgba(7, 26, 51, .22);
+}
+.admin-photo-checkin-qr-dialog img {
+  width: 220px;
+  height: 220px;
+  background: #f3f6fb;
+  border-radius: 12px;
+}
+.admin-photo-checkin-qr-dialog a {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #1769ff;
+}
 .admin-product-editor { align-items: start; }
 .admin-product-links {
   display: grid;

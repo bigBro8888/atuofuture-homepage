@@ -39,6 +39,7 @@ export default defineConfig({
         newsDetail: resolve(__dirname, 'news-detail/index.html'),
         supportArtinkCase: resolve(__dirname, 'support_Artink_case/index.html'),
         appDownload: resolve(__dirname, 'app-download/index.html'),
+        photoCheckin: resolve(__dirname, 'photo-checkin/index.html'),
         admin: resolve(__dirname, 'admin/index.html'),
       },
     },

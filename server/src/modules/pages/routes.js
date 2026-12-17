@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Router } from 'express'
 import multer from 'multer'
+import QRCode from 'qrcode'
 import { config } from '../../config.js'
 import { encodeImageAsWebp } from '../../lib/image-webp.js'
 import { isOssConfigured, uploadPublicObject } from '../../lib/oss.js'
@@ -22,6 +23,13 @@ import { getNewsFeedConfig, validateNewsFeedContent } from './news-feed-service.
 import { getProductLibraryConfig, presentProductLibrary, publicProductLibraryContent, validateProductLibraryContent } from './product-library-service.js'
 import { getSolutionsLibraryConfig, presentSolutionsLibrary, publicSolutionsLibraryContent, validateSolutionsLibraryContent } from './solutions-library-service.js'
 import { getAgentsLibraryConfig, presentAgentsLibrary, publicAgentsLibraryContent, validateAgentsLibraryContent } from './agents-library-service.js'
+import {
+  findPublicPhotoCheckinItem,
+  getPhotoCheckinConfig,
+  presentPhotoCheckin,
+  publicPhotoCheckinContent,
+  validatePhotoCheckinContent,
+} from './photo-checkin-service.js'
 import { assertExpectedUpdatedAt, conflictResponse } from './version-guard.js'
 import { importArticleFromHtml, importArticleFromUrl } from './article-import-service.js'
 
@@ -53,6 +61,7 @@ const ALLOWED_IMAGE_FOLDERS = new Set([
   'aspace',
   'products',
   'media',
+  'photo-checkin',
 ])
 
 function resolveImageFolder(value, fallback = 'media') {
@@ -624,6 +633,40 @@ mountLibraryRoutes({
   publicContent: publicAgentsLibraryContent,
   validate: validateAgentsLibraryContent,
   auditKey: 'agents.library',
+})
+
+mountLibraryRoutes({
+  publicPath: '/photo-checkin',
+  adminPath: '/photo-checkin',
+  getConfig: getPhotoCheckinConfig,
+  present: presentPhotoCheckin,
+  publicContent: publicPhotoCheckinContent,
+  validate: validatePhotoCheckinContent,
+  auditKey: 'photo.checkin',
+})
+
+publicPagesRouter.get('/photo-checkin/item', (request, response) => {
+  const item = findPublicPhotoCheckinItem(request.query.id)
+  if (!item) return response.status(404).json({ error: 'photo_not_found' })
+  response.set('Cache-Control', 'no-cache')
+  response.json({ item })
+})
+
+publicPagesRouter.get('/photo-checkin/qr', async (request, response, next) => {
+  try {
+    const item = findPublicPhotoCheckinItem(request.query.id)
+    if (!item) return response.status(404).end()
+    const target = `${config.publicBaseUrl}/photo-checkin/?id=${encodeURIComponent(item.id)}`
+    const svg = await QRCode.toString(target, {
+      type: 'svg',
+      margin: 1,
+      color: { dark: '#102247', light: '#ffffff' },
+      errorCorrectionLevel: 'M',
+    })
+    response.type('image/svg+xml').set('Cache-Control', 'public, max-age=300').send(svg)
+  } catch (error) {
+    next(error)
+  }
 })
 
 publicPagesRouter.get('/simple/:key', (request, response) => {

@@ -4,6 +4,7 @@ import { renderAgentDetail } from '../lib/agent-detail-render.js'
 import { isHttpVideoUrl, mountOnlineVideo, mountOnlineVideosIn } from '../lib/online-video.js'
 
 import { bindMediaAssetsAdmin, loadMediaAssets } from './admin-media-assets.js'
+import { bindPhotoCheckinAdmin, loadPhotoCheckin } from './admin-photo-checkin.js'
 
 const CONTENT_KINDS = [
   { id: 'news', label: '新闻', desc: '新闻稿件' },
@@ -11,6 +12,7 @@ const CONTENT_KINDS = [
   { id: 'agents', label: '空间智能体', desc: '智能体详情页' },
   { id: 'products', label: '商品详情', desc: '硬件商品详情页' },
   { id: 'assets', label: '素材管理', desc: '音视频素材库' },
+  { id: 'photo-checkin', label: '打卡拍照演示', desc: '扫码分享页' },
 ]
 
 const AGENT_IMAGE_SIZE_GUIDE = [
@@ -66,6 +68,7 @@ const KIND_HASH = {
   agents: 'content-agents',
   products: 'content-products',
   assets: 'content-assets',
+  'photo-checkin': 'content-photo-checkin',
 }
 
 let ctx = {
@@ -1210,6 +1213,7 @@ export function showContentKind(kind) {
   if (next === 'solutions') loadSolutionsLibrary().catch((error) => ctx.toast(error.message, true))
   if (next === 'agents') loadAgentsLibrary().catch((error) => ctx.toast(error.message, true))
   if (next === 'assets') loadMediaAssets().catch((error) => ctx.toast(error.message, true))
+  if (next === 'photo-checkin') loadPhotoCheckin().catch((error) => ctx.toast(error.message, true))
 }
 
 function bindKind(kind) {
@@ -1787,6 +1791,7 @@ export function bindContentCenter(helpers) {
       agents: ['内容中心 · 空间智能体', '路径 /agent-detail/?id= · 可视化编辑智能体详情'],
       products: ['内容中心 · 商品详情', '路径 /hardware/product/ · 编辑硬件商品详情'],
       assets: ['内容中心 · 素材管理', '上传图片 / 视频 / 音频并复制链接，不自动发布到前台'],
+      'photo-checkin': ['内容中心 · 打卡拍照演示', '路径 /photo-checkin/?id= · 管理图片短链与二维码'],
     }
     const pair = map[button.dataset.contentKind]
     if (title && pair) title.textContent = pair[0]
@@ -1798,6 +1803,7 @@ export function bindContentCenter(helpers) {
   bindKind('solutions')
   bindKind('agents')
   bindMediaAssetsAdmin(helpers)
+  bindPhotoCheckinAdmin(helpers)
 }
 
 export function contentKindFromHash(name) {
@@ -1806,5 +1812,6 @@ export function contentKindFromHash(name) {
   if (name === 'content-solutions') return 'solutions'
   if (name === 'content-agents') return 'agents'
   if (name === 'content-assets') return 'assets'
+  if (name === 'content-photo-checkin') return 'photo-checkin'
   return null
 }
