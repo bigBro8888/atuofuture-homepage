@@ -9,7 +9,7 @@ function toast(message) {
   el.textContent = message
   el.classList.add('is-on')
   window.clearTimeout(toast._timer)
-  toast._timer = window.setTimeout(() => el.classList.remove('is-on'), 2400)
+  toast._timer = window.setTimeout(() => el.classList.remove('is-on'), 2600)
 }
 
 function isWeChat() {
@@ -18,6 +18,14 @@ function isWeChat() {
 
 function isIOS() {
   return /iPad|iPhone|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+}
+
+function isAndroid() {
+  return /Android/i.test(navigator.userAgent || '')
+}
+
+function isMobileLike() {
+  return isIOS() || isAndroid() || isWeChat() || (navigator.maxTouchPoints > 1 && window.matchMedia?.('(pointer: coarse)')?.matches)
 }
 
 function escapeHtml(value) {
@@ -32,10 +40,46 @@ function downloadProxyUrl(id) {
   return `/api/public/pages/photo-checkin/download?id=${encodeURIComponent(id)}`
 }
 
-async function downloadViaBlob(url, filename) {
-  const response = await fetch(url, { credentials: 'same-origin' })
-  if (!response.ok) throw new Error(`http_${response.status}`)
-  const blob = await response.blob()
+function extFromMime(mime) {
+  const type = String(mime || '').toLowerCase()
+  if (type.includes('png')) return 'png'
+  if (type.includes('webp')) return 'webp'
+  if (type.includes('gif')) return 'gif'
+  if (type.includes('jpeg') || type.includes('jpg')) return 'jpg'
+  return 'jpg'
+}
+
+function buildFilename(title, mime) {
+  const base = String(title || 'photo')
+    .replace(/[\\/:*?"<>|]+/g, '_')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 40) || 'photo'
+  return `${base}.${extFromMime(mime)}`
+}
+
+function mimeFromExt(ext) {
+  const value = String(ext || '').toLowerCase()
+  if (value === 'png') return 'image/png'
+  if (value === 'webp') return 'image/webp'
+  if (value === 'gif') return 'image/gif'
+  return 'image/jpeg'
+}
+
+function imageMimeFromResponse(response, blob) {
+  const type = String(blob?.type || '').toLowerCase()
+  if (type.startsWith('image/')) return type
+
+  const disposition = response.headers.get('Content-Disposition') || ''
+  const star = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
+  const plain = disposition.match(/filename="([^"]+)"/i)?.[1]
+  const name = star ? decodeURIComponent(star) : plain || ''
+  const ext = name.match(/\.([a-z0-9]+)$/i)?.[1]
+  if (ext) return mimeFromExt(ext)
+  return 'image/jpeg'
+}
+
+function triggerAnchorDownload(blob, filename) {
   const objectUrl = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = objectUrl
@@ -44,43 +88,112 @@ async function downloadViaBlob(url, filename) {
   document.body.appendChild(a)
   a.click()
   a.remove()
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 2000)
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 2500)
+}
+
+function closeSaveGuide() {
+  document.querySelector('[data-pc-save-guide]')?.remove()
+  document.querySelector('[data-pc-photo]')?.classList.remove('is-save-hint')
+}
+
+function showSaveGuide({ wechat }) {
+  closeSaveGuide()
+  document.querySelector('[data-pc-photo]')?.classList.add('is-save-hint')
+
+  const tip = wechat
+    ? '微信内无法直接下载到本地。请<strong>长按上方照片</strong>，选择「保存到手机」或「存储图像」。'
+    : '当前浏览器限制了自动下载。请<strong>长按上方照片</strong>，选择「存储到相册」或「存储图像」。'
+
+  const layer = document.createElement('div')
+  layer.className = 'pc-share__guide'
+  layer.dataset.pcSaveGuide = '1'
+  layer.innerHTML = `
+    <button type="button" class="pc-share__guide-backdrop" data-pc-guide-close aria-label="关闭"></button>
+    <div class="pc-share__guide-sheet" role="dialog" aria-modal="true" aria-labelledby="pc-save-guide-title">
+      <p class="pc-share__guide-eyebrow">保存到手机</p>
+      <h2 id="pc-save-guide-title" class="pc-share__guide-title">长按照片即可保存</h2>
+      <p class="pc-share__guide-text">${tip}</p>
+      <ol class="pc-share__guide-steps">
+        <li>用手指按住上方照片不放</li>
+        <li>在弹出菜单里点「保存 / 存储图像」</li>
+      </ol>
+      <button type="button" class="pc-share__btn pc-share__btn--primary pc-share__guide-ok" data-pc-guide-close>我知道了</button>
+    </div>
+  `
+  document.body.appendChild(layer)
+  layer.querySelectorAll('[data-pc-guide-close]').forEach((el) => {
+    el.addEventListener('click', () => closeSaveGuide())
+  })
+}
+
+async function shareAsFile(file, title) {
+  if (!navigator.canShare || !navigator.share) return 'unsupported'
+  try {
+    if (!navigator.canShare({ files: [file] })) return 'unsupported'
+  } catch {
+    return 'unsupported'
+  }
+  try {
+    await navigator.share({
+      files: [file],
+      title: title || '打卡照片',
+      text: '我的 AI 拍照打卡',
+    })
+    return 'shared'
+  } catch (error) {
+    if (error?.name === 'AbortError') return 'aborted'
+    return 'failed'
+  }
 }
 
 async function downloadImage(item) {
   const proxy = downloadProxyUrl(item.id)
-  const filename = `${String(item.title || 'photo').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 40) || 'photo'}.jpg`
+  const title = item.title || '打卡照片'
+
+  let blob
+  let response
+  try {
+    response = await fetch(proxy, { credentials: 'same-origin' })
+    if (!response.ok) throw new Error(`http_${response.status}`)
+    blob = await response.blob()
+  } catch {
+    if (isWeChat() || isIOS()) {
+      showSaveGuide({ wechat: isWeChat() })
+      return
+    }
+    toast('下载失败，请稍后重试')
+    return
+  }
+
+  const mime = imageMimeFromResponse(response, blob)
+  const filename = buildFilename(title, mime)
+  const file = new File([blob], filename, { type: mime })
+
+  // 手机端优先系统分享：可选「存储到相册 / 存储图像」，比 a.download 可靠
+  if (isMobileLike()) {
+    const shareResult = await shareAsFile(file, title)
+    if (shareResult === 'shared') {
+      toast(isIOS() ? '在菜单中点「存储图像」' : '在菜单中选择保存到相册')
+      return
+    }
+    if (shareResult === 'aborted') return
+    // 微信 / iOS 上 a.download 只会全屏打开图片，改为引导长按
+    if (isWeChat() || isIOS()) {
+      showSaveGuide({ wechat: isWeChat() })
+      return
+    }
+  }
 
   try {
-    // 同源代理：绕过 OSS CORS，多数浏览器可直接落盘
-    await downloadViaBlob(proxy, filename)
+    triggerAnchorDownload(blob, filename)
     toast('已开始下载')
-    return
   } catch {
-    /* continue */
+    if (isMobileLike()) {
+      showSaveGuide({ wechat: isWeChat() })
+      return
+    }
+    toast('下载失败，请稍后重试')
   }
-
-  // 退路：用隐藏 iframe / a 触发同源附件响应
-  try {
-    const a = document.createElement('a')
-    a.href = proxy
-    a.download = filename
-    a.rel = 'noopener'
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    toast(isWeChat() || isIOS() ? '若未弹出下载，请长按图片保存' : '已开始下载')
-    return
-  } catch {
-    /* continue */
-  }
-
-  if (isWeChat() || isIOS()) {
-    toast('请长按上方照片保存到相册')
-    return
-  }
-  window.open(proxy, '_blank', 'noopener')
-  toast('已打开下载链接')
 }
 
 async function sharePage({ title, url }) {

@@ -714,10 +714,12 @@ publicPagesRouter.get('/photo-checkin/download', async (request, response, next)
     const utfName = encodeURIComponent(`${rawName}.${extFromType}`)
 
     const buffer = Buffer.from(await upstream.arrayBuffer())
+    // octet-stream 降低手机浏览器把附件当「图片预览」全屏打开的概率；前端下载仍按图片 MIME 构造 File
     response.set({
-      'Content-Type': contentType || `image/${extFromType}`,
+      'Content-Type': 'application/octet-stream',
       'Content-Length': String(buffer.length),
       'Content-Disposition': `attachment; filename="${asciiName}"; filename*=UTF-8''${utfName}`,
+      'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, max-age=120',
     })
     response.send(buffer)

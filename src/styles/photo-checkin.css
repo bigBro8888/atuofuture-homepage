@@ -239,6 +239,90 @@ body {
   transform: translateX(-50%) translateY(0);
 }
 
+.pc-share__figure img.is-save-hint {
+  outline: 2px solid rgba(15, 143, 159, .7);
+  outline-offset: 3px;
+  animation: pc-save-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pc-save-pulse {
+  0%, 100% { outline-color: rgba(15, 143, 159, .35); }
+  50% { outline-color: rgba(15, 143, 159, .95); }
+}
+
+.pc-share__guide {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  align-items: end;
+  pointer-events: none;
+}
+
+.pc-share__guide-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: rgba(12, 18, 28, .42);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.pc-share__guide-sheet {
+  position: relative;
+  z-index: 1;
+  width: min(460px, 100%);
+  margin: 0 auto;
+  padding: 22px 20px calc(18px + var(--pc-safe-bottom));
+  border-radius: 22px 22px 0 0;
+  background: #fff;
+  box-shadow: 0 -12px 40px rgba(20, 32, 51, .16);
+  pointer-events: auto;
+}
+
+.pc-share__guide-eyebrow {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--pc-accent);
+  font-weight: 650;
+}
+
+.pc-share__guide-title {
+  margin: 0 0 10px;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--pc-ink);
+}
+
+.pc-share__guide-text {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--pc-muted);
+}
+
+.pc-share__guide-text strong {
+  color: var(--pc-ink);
+  font-weight: 700;
+}
+
+.pc-share__guide-steps {
+  margin: 0 0 18px;
+  padding-left: 1.2em;
+  color: var(--pc-ink);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.pc-share__guide-ok {
+  width: 100%;
+}
+
 @media (min-width: 900px) {
   .pc-share__shell {
     padding-top: 28px;
