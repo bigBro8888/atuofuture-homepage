@@ -40,7 +40,7 @@ function safeReturnPath(value, fallback) {
  * @param {string} [options.issuer] 默认 https://ai.atuofuture.com/auth
  * @param {string} [options.redirectUri] 默认 {当前站点}/auth/callback，必须与登记的回调完全一致
  * @param {string} [options.postLogoutRedirectUri] 默认 {当前站点}/，必须已登记
- * @param {string} [options.scope] 默认 'openid profile email'
+ * @param {string} [options.scope] 默认含 offline_access，便于长期保持登录
  * @param {string} [options.storageKey] 本地存储前缀，默认 atuo-auth:{clientId}
  * @param {string} [options.defaultReturnTo] 回调后找不到原页面时去哪里，默认 '/'
  */
@@ -51,18 +51,37 @@ export function createAtuoAuth(options) {
   const clientId = options.clientId
   const redirectUri = options.redirectUri || `${origin}/auth/callback`
   const postLogoutRedirectUri = options.postLogoutRedirectUri || `${origin}/`
-  const scope = options.scope || 'openid profile email'
+  const scope = options.scope || 'openid profile email offline_access'
   const storageKey = options.storageKey || `atuo-auth:${clientId}`
   const defaultReturnTo = options.defaultReturnTo || '/'
   const tokenKey = `${storageKey}:tokens`
   const pendingKey = `${storageKey}:pending`
 
+  const normalizeTokens = (tokens) => {
+    if (!tokens?.access_token) return null
+    const expiresIn = Number(tokens.expires_in)
+    const expiresAt = Number(tokens.expires_at)
+    return {
+      ...tokens,
+      expires_at: Number.isFinite(expiresAt) && expiresAt > 0
+        ? expiresAt
+        : Date.now() + (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 3600) * 1000,
+    }
+  }
+
+  const writeTokens = (tokens) => {
+    const normalized = normalizeTokens(tokens)
+    if (!normalized) {
+      localStorage.removeItem(tokenKey)
+      return null
+    }
+    localStorage.setItem(tokenKey, JSON.stringify(normalized))
+    return normalized
+  }
+
   const readTokens = () => {
     try {
-      const tokens = JSON.parse(localStorage.getItem(tokenKey) || 'null')
-      if (!tokens?.access_token) return null
-      if (tokens.expires_at && tokens.expires_at <= Date.now()) return null
-      return tokens
+      return normalizeTokens(JSON.parse(localStorage.getItem(tokenKey) || 'null'))
     } catch {
       return null
     }
@@ -70,6 +89,41 @@ export function createAtuoAuth(options) {
 
   const clearTokens = () => {
     localStorage.removeItem(tokenKey)
+  }
+
+  async function refreshTokens() {
+    const current = readTokens()
+    if (!current?.refresh_token) return null
+    try {
+      const response = await fetch(`${issuer}/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'refresh_token',
+          client_id: clientId,
+          refresh_token: current.refresh_token,
+        }),
+        cache: 'no-store',
+      })
+      const next = await response.json().catch(() => ({}))
+      if (!response.ok || !next.access_token) return null
+      return writeTokens({
+        ...current,
+        ...next,
+        refresh_token: next.refresh_token || current.refresh_token,
+      })
+    } catch {
+      return null
+    }
+  }
+
+  async function ensureAccessToken() {
+    let tokens = readTokens()
+    if (!tokens?.access_token) return null
+    if (tokens.expires_at && tokens.expires_at <= Date.now() + 60_000) {
+      tokens = (await refreshTokens()) || tokens
+    }
+    return tokens?.access_token || null
   }
 
   /**
@@ -139,11 +193,7 @@ export function createAtuoAuth(options) {
     if (!response.ok || !tokens.access_token) throw new Error(tokens.error_description || tokens.error || '无法完成登录')
     const idToken = decodeJwtPayload(tokens.id_token)
     if (!idToken || idToken.nonce !== pending.nonce || idToken.iss !== issuer) throw new Error('登录凭证校验失败')
-    localStorage.setItem(tokenKey, JSON.stringify({
-      access_token: tokens.access_token,
-      id_token: tokens.id_token,
-      expires_at: Date.now() + Number(tokens.expires_in || 3600) * 1000,
-    }))
+    writeTokens(tokens)
     const user = await getUser()
     if (!user) throw new Error('无法读取登录用户')
     return { user, returnTo }
@@ -151,12 +201,24 @@ export function createAtuoAuth(options) {
 
   /** 读取当前用户（统一 Auth 的 userinfo），未登录或已过期返回 null */
   async function getUser() {
-    const tokens = readTokens()
-    if (!tokens) return null
-    const response = await fetch(`${issuer}/me`, {
-      headers: { Authorization: `Bearer ${tokens.access_token}` },
+    let accessToken = await ensureAccessToken()
+    if (!accessToken) return null
+    let response = await fetch(`${issuer}/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
     })
+    if (!response.ok) {
+      const refreshed = await refreshTokens()
+      accessToken = refreshed?.access_token || ''
+      if (!accessToken) {
+        clearTokens()
+        return null
+      }
+      response = await fetch(`${issuer}/me`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: 'no-store',
+      })
+    }
     if (!response.ok) {
       clearTokens()
       return null

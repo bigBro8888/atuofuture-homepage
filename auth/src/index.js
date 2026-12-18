@@ -140,7 +140,16 @@ export async function createAuthService() {
     jwks,
     pkce: { required: () => true },
     scopes: ['openid', 'profile', 'email', 'offline_access'],
-    ttl: { Interaction: 10 * 60 },
+    // 官网要求「不点退出就一直保持登录」：会话与令牌拉到约 10 年；真正结束靠 /session/end
+    ttl: {
+      Interaction: 10 * 60,
+      Session: 10 * 365 * 24 * 60 * 60,
+      Grant: 10 * 365 * 24 * 60 * 60,
+      AccessToken: 10 * 365 * 24 * 60 * 60,
+      AuthorizationCode: 60,
+      RefreshToken: 10 * 365 * 24 * 60 * 60,
+      IdToken: 10 * 365 * 24 * 60 * 60,
+    },
   })
   provider.proxy = authConfig.trustProxy
 

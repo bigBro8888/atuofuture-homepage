@@ -38,11 +38,23 @@ export function consumeLoginHandoff() {
   return true
 }
 
+function normalizePortalTokens(tokens) {
+  if (!tokens?.access_token) return null
+  const expiresIn = Number(tokens.expires_in)
+  const expiresAt = Number(tokens.expires_at)
+  return {
+    ...tokens,
+    expires_at: Number.isFinite(expiresAt) && expiresAt > 0
+      ? expiresAt
+      : Date.now() + (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 3600) * 1000,
+  }
+}
+
 /** 读写登录 token：优先 session，并同步 local，避免新标签/部分跳转丢登录态 */
 export function readPortalTokens() {
   for (const store of [sessionStorage, localStorage]) {
     try {
-      const tokens = JSON.parse(store.getItem(TOKEN_KEY) || 'null')
+      const tokens = normalizePortalTokens(JSON.parse(store.getItem(TOKEN_KEY) || 'null'))
       if (tokens?.access_token) return tokens
     } catch {
       /* ignore */
@@ -52,7 +64,12 @@ export function readPortalTokens() {
 }
 
 export function writePortalTokens(tokens) {
-  const raw = JSON.stringify(tokens || null)
+  const normalized = normalizePortalTokens(tokens)
+  if (!normalized) {
+    clearPortalTokens()
+    return
+  }
+  const raw = JSON.stringify(normalized)
   try {
     sessionStorage.setItem(TOKEN_KEY, raw)
   } catch {
@@ -63,6 +80,45 @@ export function writePortalTokens(tokens) {
   } catch {
     /* ignore */
   }
+}
+
+/** 用 refresh_token 换新的 access_token；失败返回 null，不主动清本地态 */
+export async function refreshPortalTokens() {
+  const current = readPortalTokens()
+  if (!current?.refresh_token) return null
+  try {
+    const response = await fetch('/auth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        client_id: 'aspace-one',
+        refresh_token: current.refresh_token,
+      }),
+      cache: 'no-store',
+    })
+    const next = await response.json().catch(() => ({}))
+    if (!response.ok || !next.access_token) return null
+    const merged = normalizePortalTokens({
+      ...current,
+      ...next,
+      refresh_token: next.refresh_token || current.refresh_token,
+    })
+    writePortalTokens(merged)
+    return merged
+  } catch {
+    return null
+  }
+}
+
+async function resolvePortalAccessToken() {
+  let tokens = readPortalTokens()
+  if (!tokens?.access_token) return null
+  const skewMs = 60 * 1000
+  if (tokens.expires_at && tokens.expires_at <= Date.now() + skewMs) {
+    tokens = (await refreshPortalTokens()) || tokens
+  }
+  return tokens?.access_token || null
 }
 
 export function clearPortalTokens() {
@@ -167,16 +223,25 @@ export function siteAccountName(user) {
 
 export async function loadSiteAccount() {
   try {
-    const tokens = readPortalTokens()
-    if (!tokens?.access_token) return null
-    const response = await fetch('/auth/me', {
-      headers: { Authorization: `Bearer ${tokens.access_token}` },
+    let accessToken = await resolvePortalAccessToken()
+    if (!accessToken) return null
+    let response = await fetch('/auth/me', {
+      headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
     })
+    if (!response.ok) {
+      const refreshed = await refreshPortalTokens()
+      accessToken = refreshed?.access_token || ''
+      if (!accessToken) throw new Error('expired')
+      response = await fetch('/auth/me', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: 'no-store',
+      })
+    }
     if (!response.ok) throw new Error('expired')
     const user = await response.json()
     // 回写一份到两边，保证后续同站跳转都能读到
-    writePortalTokens(tokens)
+    writePortalTokens(readPortalTokens())
     window.ASPACE_CURRENT_USER = { id: user.sub, ...user }
     return window.ASPACE_CURRENT_USER
   } catch {
@@ -202,7 +267,7 @@ export async function startSiteLogin({ forceLogin = true } = {}) {
     client_id: 'aspace-one',
     redirect_uri: `${window.location.origin}/aspace-one/auth/callback`,
     response_type: 'code',
-    scope: 'openid profile email',
+    scope: 'openid profile email offline_access',
     state,
     nonce,
     code_challenge: challenge,

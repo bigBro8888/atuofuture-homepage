@@ -324,7 +324,7 @@ async function requireAtuoToken(req, res, next) {
 说明：
 
 - 回调页 `/auth/callback` 要能返回前端页面：SPA 的 history 路由兜底到 `index.html` 即可（nginx `try_files $uri /index.html;`）。
-- token 存在 `localStorage`，有效期 1 小时；过期后 `getUser()` 返回 null，再调一次 `auth.login()` 通常会无感跳回。
+- token 存在 `localStorage`；统一 Auth 会话与 access/refresh 令牌默认约 10 年有效，不点退出会长期保持登录。接入 SDK 默认带 `offline_access`，过期前会自动 refresh。
 - PKCE 依赖 `crypto.subtle`，只能在 HTTPS 或 `localhost` 下运行。
 
 ### 3.4 方式 C：其它语言后端

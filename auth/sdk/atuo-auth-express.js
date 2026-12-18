@@ -45,7 +45,7 @@ function decodeJwtPayload(token) {
  * @param {string} [options.basePath] 登录相关路由前缀，默认 /auth（提供 /login /callback /logout /me）
  * @param {string} [options.scope] 默认 'openid profile email'
  * @param {string} [options.cookieName] 会话 Cookie 名，默认 atuo_{clientId}_session
- * @param {number} [options.sessionTtlSeconds] 会话有效期，默认 8 小时
+ * @param {number} [options.sessionTtlSeconds] 会话有效期，默认约 10 年（不点退出保持登录）
  * @param {boolean} [options.secureCookie] 默认 appOrigin 为 https 时开启
  * @param {(claims: object) => Promise<object|null>|object|null} [options.onLogin]
  *   登录成功后把统一身份映射成本系统用户；返回 null 表示拒绝进入（如未授权）。默认直接使用 claims。
@@ -65,7 +65,7 @@ export function createAtuoAuth(options) {
   const scope = options.scope || 'openid profile email'
   const cookieName = options.cookieName || `atuo_${options.clientId.replace(/\W/g, '_')}_session`
   const stateCookieName = `${cookieName}_oidc`
-  const sessionTtl = Number(options.sessionTtlSeconds || 8 * 3600)
+  const sessionTtl = Number(options.sessionTtlSeconds || 10 * 365 * 24 * 3600)
   const secure = options.secureCookie ?? appOrigin.startsWith('https://')
   const onLogin = options.onLogin || ((claims) => claims)
   const afterLoginPath = options.afterLoginPath || '/'

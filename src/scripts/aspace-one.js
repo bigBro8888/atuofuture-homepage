@@ -9,6 +9,7 @@ import {
   consumeLoginHandoff,
   logoutSiteAccount,
   readPortalTokens,
+  refreshPortalTokens,
   writePortalTokens,
 } from '../lib/site-account.js'
 import { fetchAboutPageContent, mountAboutContent } from './about-page.js'
@@ -1744,9 +1745,19 @@ async function initPortalAuth() {
     }
   }
   try {
-    const tokens = readPortalTokens()
+    let tokens = readPortalTokens()
     if (!tokens?.access_token) return
-    const user = await readPortalUser(tokens.access_token)
+    if (tokens.expires_at && tokens.expires_at <= Date.now() + 60_000) {
+      tokens = (await refreshPortalTokens()) || tokens
+    }
+    let user
+    try {
+      user = await readPortalUser(tokens.access_token)
+    } catch {
+      tokens = await refreshPortalTokens()
+      if (!tokens?.access_token) throw new Error('expired')
+      user = await readPortalUser(tokens.access_token)
+    }
     writePortalTokens(tokens)
     window.ASPACE_CURRENT_USER = { id: user.sub, ...user }
   } catch {
@@ -1769,7 +1780,7 @@ async function createPortalLoginUrl({ forceLogin = true } = {}) {
     client_id: 'aspace-one',
     redirect_uri: `${window.location.origin}/aspace-one/auth/callback`,
     response_type: 'code',
-    scope: 'openid profile email',
+    scope: 'openid profile email offline_access',
     state,
     nonce,
     code_challenge: challenge,
