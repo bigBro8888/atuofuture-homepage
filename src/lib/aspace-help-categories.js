@@ -10,7 +10,7 @@ export const HELP_CATEGORY_ALIASES = {
   项目服务: '智能底座',
 }
 
-export function helpCategoriesFromCatalog(catalog) {
+export function helpCategoriesFromCatalog(catalog, help = {}) {
   const source = Array.isArray(catalog?.categories) ? catalog.categories : []
   const mapped = source
     .map((item) => ({
@@ -18,7 +18,19 @@ export function helpCategoriesFromCatalog(catalog) {
       name: String(item?.label || item?.name || '').trim(),
     }))
     .filter((item) => item.name && item.name !== '全部文档')
-  return [{ icon: 'description', name: '全部文档' }, ...mapped]
+  const extras = Array.isArray(help?.extraCategories) ? help.extraCategories : []
+  const merged = [...mapped]
+  const seen = new Set(mapped.map((item) => item.name))
+  for (const item of extras) {
+    const name = String(item?.name || item?.label || '').trim()
+    if (!name || name === '全部文档' || seen.has(name)) continue
+    seen.add(name)
+    merged.push({
+      icon: String(item?.icon || 'menu_book').trim() || 'menu_book',
+      name,
+    })
+  }
+  return [{ icon: 'description', name: '全部文档' }, ...merged]
 }
 
 export function remapHelpDocCategory(category, categories = []) {
@@ -32,10 +44,11 @@ export function remapHelpDocCategory(category, categories = []) {
 
 export function alignHelpWithCatalog(help, catalog) {
   if (!help || typeof help !== 'object') return help
-  const categories = helpCategoriesFromCatalog(catalog)
+  const categories = helpCategoriesFromCatalog(catalog, help)
   const docs = (Array.isArray(help.docs) ? help.docs : []).map((item) => ({
     ...item,
     category: remapHelpDocCategory(item.category, categories),
+    group: String(item?.group || '').trim().slice(0, 40),
   }))
   const featuredDocs = docs
     .filter((item) => item.featured)

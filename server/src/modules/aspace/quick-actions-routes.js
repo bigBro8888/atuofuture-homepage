@@ -305,7 +305,7 @@ const HELP_CATEGORY_ALIASES = {
   项目服务: '智能底座',
 }
 
-function helpCategoriesFromCatalog(catalog) {
+function helpCategoriesFromCatalog(catalog, help = {}) {
   const source = Array.isArray(catalog?.categories) ? catalog.categories : defaultAspaceCatalog.categories
   const mapped = source
     .map((item) => ({
@@ -313,7 +313,19 @@ function helpCategoriesFromCatalog(catalog) {
       name: String(item?.label || item?.name || '').trim().slice(0, 40),
     }))
     .filter((item) => item.name && item.name !== '全部文档')
-  return [{ icon: 'description', name: '全部文档' }, ...mapped]
+  const extras = Array.isArray(help?.extraCategories) ? help.extraCategories : []
+  const merged = [...mapped]
+  const seen = new Set(mapped.map((item) => item.name))
+  for (const item of extras) {
+    const name = String(item?.name || item?.label || '').trim().slice(0, 40)
+    if (!name || name === '全部文档' || seen.has(name)) continue
+    seen.add(name)
+    merged.push({
+      icon: String(item?.icon || 'menu_book').trim().slice(0, 40) || 'menu_book',
+      name,
+    })
+  }
+  return [{ icon: 'description', name: '全部文档' }, ...merged]
 }
 
 function remapHelpDocCategory(category, categories) {
@@ -340,10 +352,11 @@ function updatesFromHelpDocs(docs = [], limit = 5) {
 }
 
 function alignHelpWithCatalog(help, catalog) {
-  const categories = helpCategoriesFromCatalog(catalog)
+  const categories = helpCategoriesFromCatalog(catalog, help)
   const docs = (Array.isArray(help.docs) ? help.docs : []).map((item) => ({
     ...item,
     category: remapHelpDocCategory(item.category, categories),
+    group: String(item?.group || '').trim().slice(0, 40),
   }))
   const featuredDocs = docs
     .filter((item) => item.featured)
@@ -401,13 +414,14 @@ function normalizeHelp(raw = {}) {
   }
 
   const docsSource = Array.isArray(source.docs) ? source.docs : fallback.docs
-  let docs = docsSource.slice(0, 80).map((item, index) => {
+  let docs = docsSource.slice(0, 120).map((item, index) => {
     const fb = fallback.docs[Math.min(index, fallback.docs.length - 1)] || fallback.docs[0]
     const featured = Boolean(item?.featured)
     return {
       id: text(item?.id, fb.id || `doc-${index + 1}`, 64),
       title: text(item?.title, fb.title, 80),
       category: text(item?.category, fb.category, 40),
+      group: text(item?.group, '', 40),
       date: text(item?.date, fb.date, 20),
       featured,
       keywords: text(item?.keywords, fb.keywords || '', 120),
@@ -418,6 +432,18 @@ function normalizeHelp(raw = {}) {
     }
   }).filter((item) => item.title)
   if (!docs.length) docs = structuredClone(fallback.docs)
+
+  const extraSource = Array.isArray(source.extraCategories) ? source.extraCategories : []
+  const extraCategories = extraSource.slice(0, 20).map((item) => ({
+    icon: text(item?.icon, 'menu_book', 40),
+    name: text(item?.name, '', 40),
+  })).filter((item) => item.name && item.name !== '全部文档')
+
+  const groupSource = Array.isArray(source.manualGroups) ? source.manualGroups : []
+  const manualGroups = groupSource.slice(0, 20).map((item) => ({
+    icon: text(item?.icon, 'folder', 40),
+    name: text(item?.name, '', 40),
+  })).filter((item) => item.name)
 
   const featuredDocs = docs
     .filter((item) => item.featured)
@@ -476,6 +502,8 @@ function normalizeHelp(raw = {}) {
     },
     hotSearches,
     categories,
+    extraCategories,
+    manualGroups,
     featuredDocs,
     docs,
     updates,

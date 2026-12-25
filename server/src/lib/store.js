@@ -252,7 +252,7 @@ export const defaultAspaceHelp = {
     hideFeatured: true,
     manualIds: [],
   },
-  hotSearches: ['会议室预约', '权限申请', '能耗数据接入', '电子相册发布'],
+  hotSearches: ['会议室预约', '权限申请', '能耗数据接入', '电子相册发布', '产品说明书'],
   categories: [
     { icon: 'description', name: '全部文档' },
     { icon: 'deployed_code', name: '数字孪生' },
@@ -264,6 +264,17 @@ export const defaultAspaceHelp = {
     { icon: 'shield_lock', name: '门禁安防' },
     { icon: 'hub', name: '智能底座' },
     { icon: 'person_add', name: '访客管理' },
+  ],
+  extraCategories: [
+    { icon: 'menu_book', name: '产品说明书' },
+  ],
+  manualGroups: [
+    { icon: 'lightbulb', name: '灯' },
+    { icon: 'toggle_on', name: '开关插座' },
+    { icon: 'sensors', name: '传感器' },
+    { icon: 'tablet', name: '中控屏' },
+    { icon: 'ac_unit', name: '空调' },
+    { icon: 'router', name: '网关' },
   ],
   featuredDocs: [
     { title: 'Aspace空间智能快速入门指南', date: '2026-09-12', badge: '新手必读', tone: 'blue', art: 'lines' },

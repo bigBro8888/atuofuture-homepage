@@ -717,16 +717,54 @@ function capabilityGroupHeadingsMarkup() {
     </div>`
 }
 
-function docRows(category = '全部文档', keyword = '') {
-  const filtered = resolveHelpDocList(docs, helpContent.docsList || defaultDocsListRules, { category, keyword })
-  if (!filtered.length) return '<p class="aso-empty">没有找到匹配的文档。</p>'
-  return filtered.map((item) => `
+function docRowMarkup(item) {
+  return `
     <button class="aso-doc-row" type="button" data-doc="${escapeHtml(item.title)}" data-doc-id="${escapeHtml(item.id || '')}" data-doc-url="${escapeHtml(item.fileUrl || '')}">
       <i>${icon('description')}</i>
       <span class="aso-doc-row__title">${escapeHtml(item.title)}</span>
       <time>${escapeHtml(item.date)}</time>
       ${icon('chevron_right')}
-    </button>`).join('')
+    </button>`
+}
+
+function docRows(category = '全部文档', keyword = '') {
+  const filtered = resolveHelpDocList(docs, helpContent.docsList || defaultDocsListRules, { category, keyword })
+  if (!filtered.length) return '<p class="aso-empty">没有找到匹配的文档。</p>'
+
+  const preferredGroups = Array.isArray(helpContent.manualGroups)
+    ? helpContent.manualGroups.map((item) => item.name).filter(Boolean)
+    : []
+  const shouldGroup = filtered.some((item) => item.group)
+    && (category === '产品说明书' || filtered.every((item) => item.category === '产品说明书'))
+
+  if (!shouldGroup) {
+    return filtered.map((item) => docRowMarkup(item)).join('')
+  }
+
+  const buckets = new Map()
+  for (const item of filtered) {
+    const key = String(item.group || '其他').trim() || '其他'
+    if (!buckets.has(key)) buckets.set(key, [])
+    buckets.get(key).push(item)
+  }
+  const ordered = [
+    ...preferredGroups.filter((name) => buckets.has(name)),
+    ...[...buckets.keys()].filter((name) => !preferredGroups.includes(name)),
+  ]
+  return ordered.map((groupName) => {
+    const iconName = helpContent.manualGroups?.find((item) => item.name === groupName)?.icon || 'folder'
+    return `
+      <section class="aso-doc-group">
+        <header class="aso-doc-group__head">
+          <i>${icon(iconName)}</i>
+          <h4>${escapeHtml(groupName)}</h4>
+          <span>${buckets.get(groupName).length} 份</span>
+        </header>
+        <div class="aso-doc-group__list">
+          ${buckets.get(groupName).map((item) => docRowMarkup(item)).join('')}
+        </div>
+      </section>`
+  }).join('')
 }
 
 function portalAccountMarkup() {

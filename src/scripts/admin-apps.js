@@ -432,6 +432,7 @@ function readHelpDocFromDrawer() {
     id: drawer.querySelector('[name="doc-id"]')?.value.trim() || drawer.dataset.docId || `doc-${Date.now()}`,
     title: drawer.querySelector('[name="doc-title"]')?.value.trim() || '',
     category: drawer.querySelector('[name="doc-category"]')?.value.trim() || '全部文档',
+    group: drawer.querySelector('[name="doc-group"]')?.value.trim() || '',
     date: drawer.querySelector('[name="doc-date"]')?.value.trim() || '',
     keywords: drawer.querySelector('[name="doc-keywords"]')?.value.trim() || '',
     featured: Boolean(drawer.querySelector('[name="doc-featured"]')?.checked),
@@ -473,6 +474,18 @@ function renderAspaceHelpDocDrawer(doc, categoryNames) {
         <input type="hidden" name="doc-file-url" value="${escapeHtml(doc.fileUrl || '')}" />
         <label><span>标题</span><input name="doc-title" maxlength="80" value="${escapeHtml(doc.title || '')}" required /></label>
         <label><span>分类</span><select name="doc-category">${categorySelect}</select></label>
+        <label><span>子分类 / 产品组</span><input name="doc-group" maxlength="40" value="${escapeHtml(doc.group || '')}" list="aspace-help-manual-groups" placeholder="如：灯、开关插座、传感器" /></label>
+        <datalist id="aspace-help-manual-groups">
+          ${(Array.isArray(state.aspaceHelp?.manualGroups) ? state.aspaceHelp.manualGroups : [])
+            .map((item) => `<option value="${escapeHtml(item.name || '')}"></option>`)
+            .join('')}
+          <option value="灯"></option>
+          <option value="开关插座"></option>
+          <option value="传感器"></option>
+          <option value="中控屏"></option>
+          <option value="空调"></option>
+          <option value="网关"></option>
+        </datalist>
         <label><span>日期</span><input name="doc-date" maxlength="20" value="${escapeHtml(doc.date || '')}" /></label>
         <label><span>关键词</span><input name="doc-keywords" maxlength="120" value="${escapeHtml(doc.keywords || '')}" placeholder="便于搜索，空格或逗号分隔" /></label>
         <label class="admin-aspace-help__check"><input name="doc-featured" type="checkbox" ${doc.featured ? 'checked' : ''} /><span>设为精选（最多 4 篇展示在前台）</span></label>
