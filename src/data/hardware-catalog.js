@@ -106,6 +106,20 @@ export const HARDWARE_PRODUCTS = [
     icon: 'badge',
   },
   {
+    id: 'meeting-info-screen',
+    slug: 'meeting-info-screen',
+    productLine: 'space',
+    category: 'meeting-office',
+    name: '会议信息屏',
+    shortDescription: '会议信息展示、人脸/二维码/密码签到与门禁联动。',
+    coverImage: '/images/hardware/e-table-sign.jpg',
+    capabilities: ['会议信息展示', '多种签到方式', '门禁联动', '双目活体检测'],
+    scenarios: ['会议室门口', '办公区入口', '展厅会务'],
+    sortOrder: 25,
+    published: true,
+    icon: 'door_front',
+  },
+  {
     id: 'smart-door-sign',
     slug: 'smart-door-sign',
     productLine: 'space',
@@ -115,8 +129,8 @@ export const HARDWARE_PRODUCTS = [
     coverImage: '/images/hardware/e-table-sign.jpg',
     capabilities: ['会议信息展示', '占用状态同步', '空间引导'],
     scenarios: ['会议室门口', '会务接待'],
-    sortOrder: 25,
-    published: true,
+    sortOrder: 26,
+    published: false,
     icon: 'door_front',
   },
   {
@@ -398,7 +412,7 @@ export const HARDWARE_MEGA_GROUPS = [
     // 四列排版：前三列原有九项，第四列放会议吧 / 投屏盒子 / 信息发布盒子
     products: [
       { id: 'control-screen' },
-      { id: 'smart-door-sign', label: '智慧门牌' },
+      { id: 'meeting-info-screen', label: '会议信息屏' },
       { id: 'e-table-sign' },
       { id: 'product-mv9gt3ng', label: '会议吧', href: '/hardware/product/?id=product-mv9gt3ng' },
       { id: 'desk-screen' },
