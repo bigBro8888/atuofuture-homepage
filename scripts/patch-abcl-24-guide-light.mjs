@@ -92,7 +92,7 @@ function buildItem(urls) {
 
   const story = {
     hero: {
-      title: '引导变色灯',
+      title: '车道引导变色指示灯',
       headline: 'RGBW 四色车道引导，按车牌路径点亮指定灯色。',
       description:
         'ABCL-24 物联网车道引导变色指示灯，由红、绿、蓝、白四色灯珠组成，经 BLE 网关接入平台，可与车闸、车牌识别联动，引导车辆驶入指定区域。',
@@ -220,7 +220,7 @@ function buildItem(urls) {
   return {
     id: PRODUCT_ID,
     slug: PRODUCT_SLUG,
-    name: '引导变色灯',
+    name: '车道引导变色指示灯',
     tag: 'ABCL-24',
     hardwareLine: 'space',
     category: CATEGORY_ID,
