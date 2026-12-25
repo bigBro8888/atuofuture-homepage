@@ -22,6 +22,7 @@ const PRODUCT_LIBRARY_CATEGORY_BY_PRODUCT_ID = {
   'e-table-sign': 'control-interaction',
   'smart-door-sign': 'space-business',
   'meeting-info-screen': 'space-business',
+  'guide-color-light': 'sense-iot',
   'desk-screen': 'control-interaction',
   'smart-hvac': 'control-interaction',
   'smart-lighting': 'sense-iot',
