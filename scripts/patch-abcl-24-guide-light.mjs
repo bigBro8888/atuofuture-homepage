@@ -207,7 +207,7 @@ function buildItem(urls) {
       items: album,
     },
     closing: {
-      title: '让引导变色灯进入你的停车项目',
+      title: '让车道引导变色指示灯进入你的停车项目',
       desc: '按车道布局、网关覆盖与车牌联动规则，一起确认适合的部署方案。',
       primaryLabel: '预约方案演示',
       softLinks: [
