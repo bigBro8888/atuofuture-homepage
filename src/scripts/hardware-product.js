@@ -130,7 +130,10 @@ export async function initHardwareProductPage() {
       subtitle: libStory.value?.subtitle || fallback.value?.subtitle,
       diagramImage: libStory.value?.diagramImage || libStory.value?.deviceImage || fallback.value?.diagramImage,
     },
-    specs: libStory.specs?.rows?.length ? libStory.specs : fallback.specs,
+    specs:
+      libStory.specs?.groups?.length || libStory.specs?.rows?.length
+        ? libStory.specs
+        : fallback.specs,
     album: libStory.album?.items?.length ? libStory.album : fallback.album,
     videos: libStory.videos || fallback.videos,
     detailImages: libStory.detailImages || fallback.detailImages,

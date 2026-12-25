@@ -164,6 +164,7 @@ function emptyStory(product = {}) {
     },
     specs: {
       title: '产品参数',
+      groups: [],
       rows: [{ label: '', value: '' }],
     },
     videos: {
@@ -388,18 +389,40 @@ function cleanCapabilities(value = {}, fallback = {}) {
   }
 }
 
-function cleanSpecs(value = {}, fallback = {}) {
-  const source = Array.isArray(value.rows) ? value.rows : (Array.isArray(fallback.rows) ? fallback.rows : [])
-  const rows = source
+function cleanSpecRows(source = [], fallbackRows = []) {
+  return source
     .slice(0, 48)
-    .map((row, index) => ({
-      label: cleanText(row?.label, fallback.rows?.[index]?.label || '', 40),
-      value: cleanText(row?.value, fallback.rows?.[index]?.value || '', 120),
-    }))
-    .filter((row) => row.label || row.value)
+    .map((row, index) => {
+      const kind = row?.kind === 'group' ? 'group' : 'row'
+      return {
+        kind,
+        label: cleanText(row?.label, fallbackRows?.[index]?.label || '', kind === 'group' ? 80 : 48),
+        value: cleanText(row?.value, fallbackRows?.[index]?.value || '', 200),
+      }
+    })
+    .filter((row) => row.label || row.value || row.kind === 'group')
+}
+
+function cleanSpecs(value = {}, fallback = {}) {
+  const groupSource = Array.isArray(value.groups) ? value.groups : []
+  const groups = groupSource.slice(0, 8).map((group, groupIndex) => {
+    const fb = Array.isArray(fallback.groups) ? fallback.groups[groupIndex] || {} : {}
+    const rows = cleanSpecRows(
+      Array.isArray(group?.rows) ? group.rows : [],
+      Array.isArray(fb.rows) ? fb.rows : [],
+    )
+    return {
+      title: cleanText(group?.title, fb.title || '', 80),
+      rows: rows.length ? rows : [{ kind: 'row', label: '', value: '' }],
+    }
+  }).filter((group) => group.title || group.rows.some((row) => row.label || row.value))
+
+  const source = Array.isArray(value.rows) ? value.rows : (Array.isArray(fallback.rows) ? fallback.rows : [])
+  const rows = cleanSpecRows(source, Array.isArray(fallback.rows) ? fallback.rows : [])
   return {
     title: cleanText(value.title, fallback.title || '产品参数', 80),
-    rows: rows.length ? rows : [{ label: '', value: '' }],
+    groups,
+    rows: rows.length || groups.length ? rows : [{ kind: 'row', label: '', value: '' }],
   }
 }
 

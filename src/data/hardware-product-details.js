@@ -359,6 +359,115 @@ function buildDefaultSpecs(product, role) {
   return { title: '产品参数', rows }
 }
 
+/** 开关控制页：智能开关面板 + 10A 计量插座（来自产品说明书） */
+export const SWITCH_CONTROL_SPECS = {
+  title: '产品参数',
+  groups: [
+    {
+      title: '智能开关面板（ABLS13 / ABLS23 / ABLS33 / ABLS43）',
+      rows: [
+        { label: '产品名称', value: '智能开关面板-单键 / 双键 / 三键 / 四键' },
+        { label: '产品型号', value: 'ABLS13 / ABLS23 / ABLS33 / ABLS43' },
+        { label: '控制路数', value: '1路 / 2路 / 3路 / 4路' },
+        { label: '外形尺寸', value: '86×86×37.5mm（13/23/33）；86×86×44.5mm（43）' },
+        { label: '额定电压', value: 'AC 220V 50Hz' },
+        { label: '额定负载', value: '整个面板不超过 1300W（阻性负载）' },
+        { label: '待机功耗', value: '0.5W' },
+        { label: '接线方式', value: '零线、火线、地线' },
+        { label: '通信方式', value: 'Wi-Fi & 蓝牙' },
+        { label: '组网方式', value: '支持与网关自组网；支持同时与多个网关独立上下行通讯' },
+        { label: '安全机制', value: '支持 AES128 动态加密' },
+        { label: '通信距离', value: '无遮挡 100m；工程建议 ≤30m，有遮挡适当减少' },
+        { label: '联网功能', value: '远程控制，状态双向同步' },
+        { label: 'OTA 升级', value: '支持' },
+        { label: '面板材质', value: '阻燃 PC' },
+        { label: '安装底盒', value: '86 型标准暗盒（86×86×60mm）' },
+        { label: '工作温度', value: '-10℃ ~ +55℃' },
+        { label: '相对湿度', value: '≤ 95% RH（无凝露）' },
+        { label: '执行标准', value: 'GB/T16915.2' },
+        { label: '质保期', value: '1 年' },
+      ],
+    },
+    {
+      title: '10A 智能插座（计量）ABSP23-10',
+      rows: [
+        { label: '产品名称', value: '10A 智能插座（计量）' },
+        { label: '产品型号', value: 'ABSP23-10' },
+        { label: '额定电压', value: 'AC 250V~ 50Hz' },
+        { label: '额定电流', value: 'MAX 10A' },
+        { label: '最大负载', value: '2500W' },
+        { label: '待机功耗', value: '0.5W' },
+        { label: '计量内容', value: '电量、电压、电流' },
+        { label: '计量精度', value: '2.0 级' },
+        { label: '操作方式', value: '面板电源键（短按）' },
+        { label: '状态指示', value: '红色 LED 指示灯' },
+        { label: '产品尺寸', value: '86 × 86 × 36 mm' },
+        { label: '通信方式', value: 'Wi-Fi & 蓝牙' },
+        { label: '组网方式', value: '支持与网关自组网；支持同时与多个网关独立上下行通讯' },
+        { label: '安全机制', value: 'AES128 动态加密' },
+        { label: '通信距离', value: '无遮挡 100m；工程建议 ≤30m，有遮挡适当减少' },
+        { label: '联网功能', value: '远程控制，状态双向同步' },
+        { label: 'OTA 升级', value: '支持' },
+        { label: '面板材质', value: '阻燃 PC' },
+        { label: '安装底盒', value: '86 型标准暗盒（86×86×60mm）' },
+        { label: '工作温度', value: '-10℃ ~ +55℃' },
+        { label: '相对湿度', value: '≤ 95% RH（无凝露）' },
+        { label: '执行标准', value: 'GB/T 2099.1、GB 1002' },
+        { label: '认证', value: '通过 CCC（3C）认证' },
+        { label: '质保期', value: '1 年' },
+      ],
+    },
+  ],
+  rows: [
+    { kind: 'group', label: '智能开关面板（ABLS13 / ABLS23 / ABLS33 / ABLS43）', value: '' },
+    { label: '产品名称', value: '智能开关面板-单键 / 双键 / 三键 / 四键' },
+    { label: '产品型号', value: 'ABLS13 / ABLS23 / ABLS33 / ABLS43' },
+    { label: '控制路数', value: '1路 / 2路 / 3路 / 4路' },
+    { label: '外形尺寸', value: '86×86×37.5mm（13/23/33）；86×86×44.5mm（43）' },
+    { label: '额定电压', value: 'AC 220V 50Hz' },
+    { label: '额定负载', value: '整个面板不超过 1300W（阻性负载）' },
+    { label: '待机功耗', value: '0.5W' },
+    { label: '接线方式', value: '零线、火线、地线' },
+    { label: '通信方式', value: 'Wi-Fi & 蓝牙' },
+    { label: '组网方式', value: '支持与网关自组网；支持同时与多个网关独立上下行通讯' },
+    { label: '安全机制', value: '支持 AES128 动态加密' },
+    { label: '通信距离', value: '无遮挡 100m；工程建议 ≤30m，有遮挡适当减少' },
+    { label: '联网功能', value: '远程控制，状态双向同步' },
+    { label: 'OTA 升级', value: '支持' },
+    { label: '面板材质', value: '阻燃 PC' },
+    { label: '安装底盒', value: '86 型标准暗盒（86×86×60mm）' },
+    { label: '工作温度', value: '-10℃ ~ +55℃' },
+    { label: '相对湿度', value: '≤ 95% RH（无凝露）' },
+    { label: '执行标准', value: 'GB/T16915.2' },
+    { label: '质保期', value: '1 年' },
+    { kind: 'group', label: '10A 智能插座（计量）ABSP23-10', value: '' },
+    { label: '产品名称', value: '10A 智能插座（计量）' },
+    { label: '产品型号', value: 'ABSP23-10' },
+    { label: '额定电压', value: 'AC 250V~ 50Hz' },
+    { label: '额定电流', value: 'MAX 10A' },
+    { label: '最大负载', value: '2500W' },
+    { label: '待机功耗', value: '0.5W' },
+    { label: '计量内容', value: '电量、电压、电流' },
+    { label: '计量精度', value: '2.0 级' },
+    { label: '操作方式', value: '面板电源键（短按）' },
+    { label: '状态指示', value: '红色 LED 指示灯' },
+    { label: '产品尺寸', value: '86 × 86 × 36 mm' },
+    { label: '通信方式', value: 'Wi-Fi & 蓝牙' },
+    { label: '组网方式', value: '支持与网关自组网；支持同时与多个网关独立上下行通讯' },
+    { label: '安全机制', value: 'AES128 动态加密' },
+    { label: '通信距离', value: '无遮挡 100m；工程建议 ≤30m，有遮挡适当减少' },
+    { label: '联网功能', value: '远程控制，状态双向同步' },
+    { label: 'OTA 升级', value: '支持' },
+    { label: '面板材质', value: '阻燃 PC' },
+    { label: '安装底盒', value: '86 型标准暗盒（86×86×60mm）' },
+    { label: '工作温度', value: '-10℃ ~ +55℃' },
+    { label: '相对湿度', value: '≤ 95% RH（无凝露）' },
+    { label: '执行标准', value: 'GB/T 2099.1、GB 1002' },
+    { label: '认证', value: '通过 CCC（3C）认证' },
+    { label: '质保期', value: '1 年' },
+  ],
+}
+
 function buildDefaultAlbum(product) {
   const urls = [...(product.gallery || []), product.coverImage].filter(Boolean)
   const unique = [...new Set(urls)]
@@ -384,6 +493,10 @@ export function buildProductStory(product) {
   const lineId = product.productLine
   const isSpace = lineId === 'space'
   const isRetail = lineId === 'retail'
+  const specs =
+    product.id === 'switch-control' || product.slug === 'switch-control'
+      ? SWITCH_CONTROL_SPECS
+      : buildDefaultSpecs(product, role)
 
   return {
     hero: {
@@ -571,7 +684,7 @@ export function buildProductStory(product) {
         },
       ],
     },
-    specs: buildDefaultSpecs(product, role),
+    specs,
     album: buildDefaultAlbum(product),
     detailImages: {
       title: '产品详情信息',

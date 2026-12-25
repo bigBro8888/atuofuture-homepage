@@ -602,11 +602,51 @@ export function renderProductAlbum(story, { editable = false } = {}) {
     </section>`
 }
 
+function renderSpecRows(rows, { editable = false, pathPrefix = 'story.specs.rows' } = {}) {
+  return rows
+    .map((row, index) => {
+      const isGroup = row?.kind === 'group'
+      if (isGroup && !editable) {
+        return `
+            <div class="hpi-specs__row hpi-specs__row--group" role="row">
+              <div class="hpi-specs__group" role="cell">${esc(row.label || row.title || '')}</div>
+            </div>`
+      }
+      return `
+            <div class="hpi-specs__row${isGroup ? ' hpi-specs__row--group' : ''}" role="row" data-spec-index="${index}">
+              ${
+                editable
+                  ? `<button type="button" class="hpi-specs__remove" data-spec-remove="${index}" title="删除参数" aria-label="删除参数">×</button>`
+                  : ''
+              }
+              ${textNode(`${pathPrefix}.${index}.label`, row.label || '', {
+                editable,
+                tag: 'div',
+                className: isGroup ? 'hpi-specs__group' : 'hpi-specs__label',
+                placeholder: isGroup ? '分组标题' : '参数名',
+              })}
+              ${
+                isGroup
+                  ? ''
+                  : textNode(`${pathPrefix}.${index}.value`, row.value || '', {
+                      editable,
+                      tag: 'div',
+                      className: 'hpi-specs__value',
+                      placeholder: '参数值',
+                    })
+              }
+            </div>`
+    })
+    .join('')
+}
+
 export function renderProductSpecs(story, { editable = false } = {}) {
   const block = story.specs || {}
+  const groups = Array.isArray(block.groups) ? block.groups.filter((g) => g && (g.title || (g.rows || []).length)) : []
   const rows = Array.isArray(block.rows) ? block.rows.slice(0, MAX_PRODUCT_SPEC_ROWS) : []
-  const visible = rows.filter((row) => row && (row.label || row.value))
-  if (!visible.length && !editable) {
+  const visible = rows.filter((row) => row && (row.label || row.value || row.kind === 'group'))
+  const hasGroups = groups.length > 0 && !editable
+  if (!visible.length && !hasGroups && !editable) {
     return `
       <section class="hpi-specs" id="hpi-specs">
         <div class="hwc-shell">
@@ -643,6 +683,24 @@ export function renderProductSpecs(story, { editable = false } = {}) {
           </div>
         </div>`
     : ''
+  const tables = hasGroups
+    ? groups
+        .map(
+          (group, groupIndex) => `
+        <div class="hpi-specs__group-block">
+          <h3 class="hpi-specs__group-title">${esc(group.title || `规格组 ${groupIndex + 1}`)}</h3>
+          <div class="hpi-specs__table" role="table">
+            ${renderSpecRows(
+              (Array.isArray(group.rows) ? group.rows : []).filter((row) => row && (row.label || row.value)),
+              { editable: false, pathPrefix: `story.specs.groups.${groupIndex}.rows` },
+            )}
+          </div>
+        </div>`
+        )
+        .join('')
+    : `<div class="hpi-specs__table" role="table">
+          ${renderSpecRows(list, { editable, pathPrefix: 'story.specs.rows' })}
+        </div>`
   return `
     <section class="hpi-specs" id="hpi-specs">
       <div class="hwc-shell">
@@ -650,32 +708,7 @@ export function renderProductSpecs(story, { editable = false } = {}) {
           ${textNode('story.specs.title', block.title || (editable ? '产品参数' : ''), { editable, tag: 'h2', className: 'hpi-specs__title' })}
           ${importPanel}
         </div>
-        <div class="hpi-specs__table" role="table">
-          ${list
-            .map(
-              (row, index) => `
-            <div class="hpi-specs__row" role="row" data-spec-index="${index}">
-              ${
-                editable
-                  ? `<button type="button" class="hpi-specs__remove" data-spec-remove="${index}" title="删除参数" aria-label="删除参数">×</button>`
-                  : ''
-              }
-              ${textNode(`story.specs.rows.${index}.label`, row.label || '', {
-                editable,
-                tag: 'div',
-                className: 'hpi-specs__label',
-                placeholder: '参数名',
-              })}
-              ${textNode(`story.specs.rows.${index}.value`, row.value || '', {
-                editable,
-                tag: 'div',
-                className: 'hpi-specs__value',
-                placeholder: '参数值',
-              })}
-            </div>`
-            )
-            .join('')}
-        </div>
+        ${tables}
         ${
           editable
             ? `<button type="button" class="hpi-specs__add" data-spec-add${list.length >= MAX_PRODUCT_SPEC_ROWS ? ' disabled' : ''}>
