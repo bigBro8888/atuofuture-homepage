@@ -74,6 +74,8 @@ export function renderSiteFooter() {
         <div class="site-footer__bottom">
           <p>© 2026 atuofuture</p>
           <nav class="site-footer__legal" aria-label="法律信息">
+            <a href="/User_Agreement/">用户协议</a>
+            <a href="/privacy_policy/">隐私政策</a>
             <a href="${root}about/">企业信息</a>
             <a href="${root}about/#contact">联系我们</a>
           </nav>
